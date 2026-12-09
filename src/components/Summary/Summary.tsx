@@ -27,10 +27,9 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
   // Full class names so Tailwind can detect them (no dynamic `text-${color}`).
   const remainingText = {
     danger: "text-danger",
-    // -700 shades: the default warning and success colours are too light to
-    // read against the card (under 3:1 contrast).
-    warning: "text-warning-700",
-    success: "text-success-700",
+    // The theme colours in hero.ts are all readable on the card.
+    warning: "text-warning",
+    success: "text-success",
   }[color];
 
   // The picker shows what's being typed (a half-typed year like 202 included),

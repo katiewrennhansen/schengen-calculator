@@ -9,8 +9,16 @@ import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { MAX_DAYS } from "@/utils/schengen.ts";
 
-/** HeroUI's default error red is under 4.5:1 contrast at this small size. */
-const ERROR_CONTRAST = { errorMessage: "text-danger-600" };
+/**
+ * Chip colours. HeroUI's flat chips use a darker tint and a separate -700
+ * text shade; the lightest tint keeps the theme colour readable (see hero.ts).
+ * Full class names so Tailwind can find them.
+ */
+const CHIP_CLASSES = {
+  success: "bg-success-50 text-success",
+  warning: "bg-warning-50 text-warning",
+  danger: "bg-danger-50 text-danger",
+};
 
 /** From this many days in the window, the count is shown as a warning. */
 const NEAR_LIMIT_DAYS = 80;
@@ -77,7 +85,6 @@ export function TripRow({
               }}
               isInvalid={!!error?.entry}
               errorMessage={error?.entry}
-              classNames={ERROR_CONTRAST}
             />
           )}
         />
@@ -104,7 +111,6 @@ export function TripRow({
               }}
               isInvalid={!!error?.exit}
               errorMessage={error?.exit}
-              classNames={ERROR_CONTRAST}
             />
           )}
         />
@@ -118,7 +124,12 @@ export function TripRow({
 
       <Cell label="Days in last 180 days">
         {result ? (
-          <Chip size="sm" variant="flat" color={chipColor}>
+          <Chip
+            size="sm"
+            variant="flat"
+            color={chipColor}
+            className={CHIP_CLASSES[chipColor]}
+          >
             {result.daysInLast180} / {MAX_DAYS}
           </Chip>
         ) : (
@@ -140,7 +151,7 @@ export function TripRow({
                 : "Allowance used up on entry"}
             </span>
             {result.overstay && (
-              <span className="mt-1 text-tiny font-medium text-danger-600">
+              <span className="mt-1 text-tiny font-medium text-danger">
                 Over the limit by {plural(result.excessDays, "day")} from{" "}
                 {formatDate(result.firstOverstayDate)}
               </span>
@@ -157,6 +168,8 @@ export function TripRow({
           size="sm"
           variant="light"
           color="danger"
+          // Lighter hover tint keeps the red readable (see hero.ts).
+          className="data-[hover=true]:bg-danger-50"
           aria-label={`Remove stay ${index + 1}`}
           onPress={() => onRemove(trip.id)}
         >

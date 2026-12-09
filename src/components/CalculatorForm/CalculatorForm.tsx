@@ -205,7 +205,7 @@ export function CalculatorForm({
           </ul>
 
           {notice && (
-            <p role="alert" className="text-tiny text-danger-600 pb-2">
+            <p role="alert" className="text-tiny text-danger pb-2">
               {notice}
             </p>
           )}
@@ -229,6 +229,8 @@ export function CalculatorForm({
                 type="button"
                 variant="light"
                 color="danger"
+                // Lighter hover tint keeps the red readable (see hero.ts).
+                className="data-[hover=true]:bg-danger-50"
                 onPress={onReset}
               >
                 Reset
