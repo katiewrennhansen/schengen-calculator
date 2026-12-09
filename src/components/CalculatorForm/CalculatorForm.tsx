@@ -1,5 +1,5 @@
 import { PlusIcon } from "@heroicons/react/24/outline";
-import { Button } from "@heroui/react";
+import { Button, Card, CardBody } from "@heroui/react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
@@ -98,89 +98,101 @@ export function CalculatorForm({
   });
 
   return (
-    <form onSubmit={handleCalculate} noValidate>
-      <div
-        className={clsx(
-          "hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid",
-          ROW_GRID,
-        )}
-      >
-        {COLUMN_HEADERS.map((h) => (
-          <span key={h}>{h}</span>
-        ))}
-        <span className="sr-only">Remove</span>
-      </div>
-
-      <ul className="flex flex-col gap-4 lg:gap-0">
-        <AnimatePresence initial={false} mode="popLayout">
-          {formTrips.map((trip, i) => {
-            const tripResult = resultById.get(trip.id);
-            // The <li> is AnimatePresence's direct child, so popLayout can
-            // attach its ref to it.
-            return (
-              <motion.li
-                key={trip.id}
-                layout
-                initial={{
-                  opacity: 0,
-                  height: 0,
-                  marginBottom: 0,
-                  scale: 0.98,
-                  y: 8,
-                }}
-                animate={{ opacity: 1, height: "auto", scale: 1, y: 0 }}
-                exit={{ opacity: 0, height: 0, marginBottom: 0, scale: 0.98 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
-                className={clsx(
-                  "border-default-200 grid grid-cols-1 gap-3 rounded-large border p-4 items-center overflow-hidden lg:gap-4 lg:border-0 lg:border-t lg:rounded-none lg:px-0 lg:py-3",
-                  ROW_GRID,
-                  tripResult?.overstay && "bg-danger-50/50",
-                )}
-              >
-                <TripRow
-                  index={i}
-                  trip={trip}
-                  error={errorFor(trip)}
-                  result={tripResult}
-                  control={form.control}
-                  onRemove={handleRemove}
-                />
-              </motion.li>
-            );
-          })}
-        </AnimatePresence>
-      </ul>
-
-      {notice && (
-        <p role="alert" className="text-tiny text-danger pb-2">
-          {notice}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 lg:border-t border-default-200 pt-4">
-        <Button
-          type="button"
-          variant="bordered"
-          color="primary"
-          startContent={<PlusIcon className="size-4" />}
-          onPress={handleAdd}
-        >
-          Add stay
-        </Button>
-        <div className="flex gap-3">
-          <Button
-            type="button"
-            variant="light"
-            color="danger"
-            onPress={onReset}
+    <Card shadow="sm" className="bg-default-100">
+      <CardBody className="p-4 sm:p-5 flex flex-col gap-4">
+        <h2 id="faq-heading" className="text-large font-semibold">
+          Calculate Stays
+        </h2>
+        <form onSubmit={handleCalculate} noValidate>
+          <div
+            className={clsx(
+              "hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid",
+              ROW_GRID,
+            )}
           >
-            Reset
-          </Button>
-          <Button type="submit" color="primary">
-            Calculate
-          </Button>
-        </div>
-      </div>
-    </form>
+            {COLUMN_HEADERS.map((h) => (
+              <span key={h}>{h}</span>
+            ))}
+            <span className="sr-only">Remove</span>
+          </div>
+
+          <ul className="flex flex-col gap-4 lg:gap-0">
+            <AnimatePresence initial={false} mode="popLayout">
+              {formTrips.map((trip, i) => {
+                const tripResult = resultById.get(trip.id);
+                // The <li> is AnimatePresence's direct child, so popLayout can
+                // attach its ref to it.
+                return (
+                  <motion.li
+                    key={trip.id}
+                    layout
+                    initial={{
+                      opacity: 0,
+                      height: 0,
+                      marginBottom: 0,
+                      scale: 0.98,
+                      y: 8,
+                    }}
+                    animate={{ opacity: 1, height: "auto", scale: 1, y: 0 }}
+                    exit={{
+                      opacity: 0,
+                      height: 0,
+                      marginBottom: 0,
+                      scale: 0.98,
+                    }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                    className={clsx(
+                      "border-default-200 grid grid-cols-1 gap-3 rounded-large border p-4 items-center overflow-hidden lg:gap-4 lg:border-0 lg:border-t lg:rounded-none lg:px-0 lg:py-3",
+                      ROW_GRID,
+                      tripResult?.overstay && "bg-danger-50/50",
+                    )}
+                  >
+                    <TripRow
+                      index={i}
+                      trip={trip}
+                      error={errorFor(trip)}
+                      result={tripResult}
+                      control={form.control}
+                      onRemove={handleRemove}
+                    />
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+
+          {notice && (
+            <p role="alert" className="text-tiny text-danger pb-2">
+              {notice}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 lg:border-t border-default-200 pt-4">
+            <Button
+              type="button"
+              variant="bordered"
+              color="primary"
+              startContent={<PlusIcon className="size-4" />}
+              onPress={handleAdd}
+            >
+              Add stay
+            </Button>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="light"
+                color="danger"
+                onPress={onReset}
+              >
+                Reset
+              </Button>
+              <Button type="submit" color="primary">
+                Calculate
+              </Button>
+            </div>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
   );
 }
