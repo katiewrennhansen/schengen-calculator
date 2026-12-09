@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { CalculatorForm } from "@/components/CalculatorForm/CalculatorForm.tsx";
 import { ClearModal } from "@/components/ClearModal/ClearModal.tsx";
 import { Faq } from "@/components/Faq/Faq.tsx";
-import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
 import { Summary } from "@/components/Summary/Summary.tsx";
 import type { TripInput } from "@/types.ts";
 import { calculate, createTrip, validateTrips } from "@/utils/schengen.ts";
@@ -58,12 +57,8 @@ export function Calculator() {
         onConfirm={reset}
       />
 
-      {result && (
-        <>
-          <OverstayAlert trips={result.trips} />
-
-          <Summary result={result} onWindowStartChange={setWindowStart} />
-        </>
+      {result?.plan && (
+        <Summary plan={result.plan} onWindowStartChange={setWindowStart} />
       )}
 
       <Faq />

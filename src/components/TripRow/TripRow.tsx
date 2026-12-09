@@ -15,6 +15,8 @@ const NEAR_LIMIT_DAYS = 80;
 type TripRowProps = {
   index: number;
   trip: TripInput;
+  /** The last date set on the rows above, so empty calendars open near it. */
+  previousDate?: string;
   error?: ValidationErrors[string];
   result?: TripResult;
   control: Control<{ trips: TripInput[] }>;
@@ -24,6 +26,7 @@ type TripRowProps = {
 export function TripRow({
   index,
   trip,
+  previousDate,
   error,
   result,
   control,
@@ -31,6 +34,11 @@ export function TripRow({
 }: TripRowProps) {
   const entryValue = useMemo(() => parseIsoDate(trip.entry), [trip.entry]);
   const exitValue = useMemo(() => parseIsoDate(trip.exit), [trip.exit]);
+  // The month an empty picker's calendar opens on (no date is filled in).
+  const previousValue = useMemo(
+    () => parseIsoDate(previousDate) ?? undefined,
+    [previousDate],
+  );
   const chipColor = result?.overstay
     ? "danger"
     : result && result.daysInLast180 >= NEAR_LIMIT_DAYS
@@ -47,6 +55,7 @@ export function TripRow({
             variant="bordered"
             aria-label={`Date of entry, stay ${index + 1}`}
             value={entryValue}
+            placeholderValue={previousValue}
             onChange={(date) => {
               field.onChange(date ? toIsoDate(date) : "");
             }}
@@ -64,6 +73,7 @@ export function TripRow({
             aria-label={`Date of exit, stay ${index + 1}`}
             minValue={entryValue ?? undefined}
             value={exitValue}
+            placeholderValue={entryValue ?? previousValue}
             onChange={(date) => {
               field.onChange(date ? toIsoDate(date) : "");
             }}

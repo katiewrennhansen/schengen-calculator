@@ -6,12 +6,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { TripRow } from "@/components/TripRow/TripRow.tsx";
+import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
 import type {
   CalculationResult,
   TripInput,
   ValidationErrors,
 } from "@/types.ts";
-import { createTrip, isBlank, validateTrips } from "@/utils/schengen.ts";
+import {
+  createTrip,
+  isBlank,
+  previousDates,
+  validateTrips,
+} from "@/utils/schengen.ts";
 
 /** Column layout shared by the header row and every stay row. */
 const ROW_GRID =
@@ -59,6 +65,8 @@ export function CalculatorForm({
 
   const formTrips = useWatch({ control: form.control, name: "trips" }) ?? trips;
 
+  const datesAbove = previousDates(formTrips);
+
   const errorFor = (trip: TripInput) =>
     checked?.dates.get(trip.id) === `${trip.entry}|${trip.exit}`
       ? checked.errors[trip.id]
@@ -103,6 +111,9 @@ export function CalculatorForm({
         <h2 id="faq-heading" className="text-large font-semibold">
           Calculate Stays
         </h2>
+
+        {result?.trips && <OverstayAlert trips={result.trips} />}
+
         <form onSubmit={handleCalculate} noValidate>
           <div
             className={clsx(
@@ -150,6 +161,7 @@ export function CalculatorForm({
                     <TripRow
                       index={i}
                       trip={trip}
+                      previousDate={datesAbove[i]}
                       error={errorFor(trip)}
                       result={tripResult}
                       control={form.control}

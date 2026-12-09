@@ -7,18 +7,17 @@ import type {
 import clsx from "clsx";
 import { useState } from "react";
 
-import type { CalculationResult } from "@/types.ts";
+import type { Plan } from "@/types.ts";
 import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { MAX_DAYS, MIN_YEAR } from "@/utils/schengen.ts";
 
 type SummaryProps = {
-  result: CalculationResult;
+  plan: Plan;
   onWindowStartChange: (iso: string) => void;
 };
 
-export function Summary({ result, onWindowStartChange }: SummaryProps) {
-  const { plan } = result;
+export function Summary({ plan, onWindowStartChange }: SummaryProps) {
   const color =
     plan.daysRemaining === 0
       ? "danger"

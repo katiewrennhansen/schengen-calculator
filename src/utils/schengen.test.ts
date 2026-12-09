@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import {
   calculate,
   fromDayNumber,
+  previousDates,
   toDayNumber,
   validateTrips,
 } from "./schengen.ts";
@@ -119,4 +120,15 @@ test("the next stay starts after planned future stays, not before them", () => {
 test("validation flags a half-typed year", () => {
   const e = validateTrips([t("a", "0202-12-03", "2025-12-10")]);
   expect(Boolean(e.a?.entry)).toBe(true);
+});
+
+test("previousDates gives each row the last date set on the rows above it", () => {
+  expect(
+    previousDates([
+      t("a", "2026-03-02", "2026-03-09"),
+      t("b", "", ""),
+      t("c", "2026-05-01", ""),
+      t("d", "", ""),
+    ]),
+  ).toEqual(["", "2026-03-09", "2026-03-09", "2026-05-01"]);
 });

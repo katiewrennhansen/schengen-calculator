@@ -14,7 +14,7 @@ export function OverstayAlert({ trips }: OverstayAlertProps) {
     return (
       <Alert
         color="success"
-        variant="flat"
+        variant="faded"
         title="No overstays"
         description="Every stay you entered stays within the 90/180 rule."
       />
@@ -24,7 +24,7 @@ export function OverstayAlert({ trips }: OverstayAlertProps) {
   return (
     <Alert
       color="danger"
-      variant="flat"
+      variant="faded"
       title={`Overstay on ${plural(overstays.length, "stay")}`}
       description="At least one stay goes over 90 days within a 180-day period. See the stays marked in red."
     />

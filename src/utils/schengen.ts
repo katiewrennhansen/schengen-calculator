@@ -125,6 +125,20 @@ export function createTrip(patch: Partial<TripInput> = {}): TripInput {
 /** A row with neither date filled in is treated as blank and ignored. */
 export const isBlank = (t: TripInput) => !t.entry && !t.exit;
 
+/**
+ * For each row, the last date filled in on the rows above it (a row's exit
+ * if set, otherwise its entry), or "" if there is none. Used so an empty
+ * date picker opens its calendar near the dates already entered.
+ */
+export function previousDates(trips: TripInput[]): string[] {
+  let last = "";
+  return trips.map((t) => {
+    const before = last;
+    last = t.exit || t.entry || last;
+    return before;
+  });
+}
+
 const MIN_DAY = Date.UTC(MIN_YEAR, 0, 1) / MS_PER_DAY;
 
 /** Like toDayNumber, but also rejects half-typed years (see MIN_YEAR). */
