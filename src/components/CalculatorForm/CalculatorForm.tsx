@@ -1,17 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@heroui/react";
 import { PlusIcon } from "@heroicons/react/24/outline";
-import { useForm, useWatch } from "react-hook-form";
+import { Button } from "@heroui/react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { COLUMN_HEADERS, ROW_GRID } from "@/constants.ts";
-import { createTrip, isBlank, validateTrips } from "@/utils/schengen.ts";
+import { useEffect, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+
+import { TripRow } from "@/components/TripRow/TripRow.tsx";
 import type {
   CalculationResult,
   TripInput,
   ValidationErrors,
 } from "@/types.ts";
-import { TripRow } from "@/components/TripRow/TripRow.tsx";
+import { createTrip, isBlank, validateTrips } from "@/utils/schengen.ts";
+
+/** Column layout shared by the header row and every stay row. */
+const ROW_GRID =
+  "lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.4fr)_2.5rem]";
+
+const COLUMN_HEADERS = [
+  "Date of entry",
+  "Date of exit",
+  "Days of stay",
+  "Days in last 180 days",
+  "Last day to stay",
+];
 
 type CalculatorFormProps = {
   trips: TripInput[];
@@ -88,7 +100,10 @@ export function CalculatorForm({
   return (
     <form onSubmit={handleCalculate} noValidate>
       <div
-        className={`hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid ${ROW_GRID}`}
+        className={clsx(
+          "hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid",
+          ROW_GRID,
+        )}
       >
         {COLUMN_HEADERS.map((h) => (
           <span key={h}>{h}</span>

@@ -4,11 +4,13 @@ import type {
   CalendarDateTime,
   ZonedDateTime,
 } from "@internationalized/date";
+import clsx from "clsx";
+
 import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
+import type { CalculationResult } from "@/types.ts";
 import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { MAX_DAYS, MIN_YEAR } from "@/utils/schengen.ts";
-import type { CalculationResult } from "@/types.ts";
 
 type SummaryProps = {
   result: CalculationResult;
@@ -88,7 +90,7 @@ export function Summary({
             </div>
             <div>
               <div className="text-small text-default-500">Days remaining</div>
-              <div className={`text-3xl font-semibold ${remainingText}`}>
+              <div className={clsx("text-3xl font-semibold", remainingText)}>
                 {plan.daysRemaining}
               </div>
             </div>

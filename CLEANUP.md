@@ -44,6 +44,7 @@ Findings from a code review on 2026-12-09. Bugs come first, then unused code, th
   - [x] Remove the leading space in the `format` script in `package.json`.
 
   # General Changes
-  - [ ] Update date formatting from 03 March 2026 -> March 3rd 2026
-  - [ ] Constants in constants.ts are each only used in one place. remove constants file and move each constant to the file where it is used
-  - [ ]
+  - [x] Update date formatting from 03 March 2026 -> March 3rd 2026
+  - [x] Constants in constants.ts are each only used in one place. remove constants file and move each constant to the file where it is used
+  - [x] Add lint rule to sort imports (`eslint-plugin-simple-import-sort`; `npm run lint:fix` sorts them)
+  - [x] Add clsx libraty instead of using template strings for class names

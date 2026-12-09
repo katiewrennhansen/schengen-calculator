@@ -1,15 +1,16 @@
 import { Alert, Card, CardBody, useDisclosure } from "@heroui/react";
 import { useMemo, useState } from "react";
+
 import { CalculatorForm } from "@/components/CalculatorForm/CalculatorForm.tsx";
 import { ClearModal } from "@/components/ClearModal/ClearModal.tsx";
 import { Summary } from "@/components/Summary/Summary.tsx";
+import type { TripInput } from "@/types.ts";
 import {
   calculate,
   createTrip,
   todayIso,
   validateTrips,
 } from "@/utils/schengen.ts";
-import type { TripInput } from "@/types.ts";
 
 export function Calculator() {
   const [submittedTrips, setSubmittedTrips] = useState<TripInput[]>([

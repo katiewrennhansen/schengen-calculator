@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { Calculator } from "./Calculator.tsx";
 
 describe("Calculator", () => {

@@ -1,12 +1,13 @@
-import { Button, Chip, DatePicker } from "@heroui/react";
 import { TrashIcon } from "@heroicons/react/24/outline";
+import { Button, Chip, DatePicker } from "@heroui/react";
 import { useMemo } from "react";
 import { type Control, Controller } from "react-hook-form";
+
+import { Cell } from "@/components/Cell/Cell.tsx";
+import type { TripInput, TripResult, ValidationErrors } from "@/types.ts";
 import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { MAX_DAYS } from "@/utils/schengen.ts";
-import type { TripInput, TripResult, ValidationErrors } from "@/types.ts";
-import { Cell } from "@/components/Cell/Cell.tsx";
 
 /** From this many days in the window, the count is shown as a warning. */
 const NEAR_LIMIT_DAYS = 80;

@@ -1,10 +1,11 @@
+import { expect, test } from "vitest";
+
 import {
   calculate,
   fromDayNumber,
   toDayNumber,
   validateTrips,
 } from "./schengen.ts";
-import { expect, test } from "vitest";
 
 const t = (id: string, entry: string, exit: string) => ({ id, entry, exit });
 
