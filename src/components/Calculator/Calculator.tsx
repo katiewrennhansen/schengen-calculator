@@ -4,20 +4,17 @@ import { useMemo, useState } from "react";
 import { CalculatorForm } from "@/components/CalculatorForm/CalculatorForm.tsx";
 import { ClearModal } from "@/components/ClearModal/ClearModal.tsx";
 import { Faq } from "@/components/Faq/Faq.tsx";
+import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
 import { Summary } from "@/components/Summary/Summary.tsx";
 import type { TripInput } from "@/types.ts";
-import {
-  calculate,
-  createTrip,
-  todayIso,
-  validateTrips,
-} from "@/utils/schengen.ts";
+import { calculate, createTrip, validateTrips } from "@/utils/schengen.ts";
 
 export function Calculator() {
   const [submittedTrips, setSubmittedTrips] = useState<TripInput[]>([
     createTrip(),
   ]);
-  const [referenceDate, setReferenceDate] = useState(todayIso());
+  // null: the summary window starts on the first entry date.
+  const [windowStart, setWindowStart] = useState<string | null>(null);
   const [calculated, setCalculated] = useState(false);
   const resetModal = useDisclosure();
 
@@ -25,8 +22,8 @@ export function Calculator() {
     if (!calculated) return null;
     const hasErrors = Object.keys(validateTrips(submittedTrips)).length > 0;
     if (hasErrors) return null;
-    return calculate(submittedTrips, referenceDate);
-  }, [calculated, submittedTrips, referenceDate]);
+    return calculate(submittedTrips, windowStart);
+  }, [calculated, submittedTrips, windowStart]);
 
   const calculateTrips = (nextTrips: TripInput[]) => {
     setSubmittedTrips(nextTrips);
@@ -35,7 +32,7 @@ export function Calculator() {
 
   const reset = () => {
     setSubmittedTrips([createTrip()]);
-    setReferenceDate(todayIso());
+    setWindowStart(null);
     setCalculated(false);
     resetModal.onClose();
   };
@@ -62,11 +59,11 @@ export function Calculator() {
       />
 
       {result && (
-        <Summary
-          result={result}
-          referenceDate={referenceDate}
-          onReferenceDateChange={setReferenceDate}
-        />
+        <>
+          <OverstayAlert trips={result.trips} />
+
+          <Summary result={result} onWindowStartChange={setWindowStart} />
+        </>
       )}
 
       <Faq />

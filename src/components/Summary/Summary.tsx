@@ -5,8 +5,8 @@ import type {
   ZonedDateTime,
 } from "@internationalized/date";
 import clsx from "clsx";
+import { useState } from "react";
 
-import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
 import type { CalculationResult } from "@/types.ts";
 import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
@@ -14,16 +14,11 @@ import { MAX_DAYS, MIN_YEAR } from "@/utils/schengen.ts";
 
 type SummaryProps = {
   result: CalculationResult;
-  referenceDate: string;
-  onReferenceDateChange: (iso: string) => void;
+  onWindowStartChange: (iso: string) => void;
 };
 
-export function Summary({
-  result,
-  referenceDate,
-  onReferenceDateChange,
-}: SummaryProps) {
-  const { plan, trips } = result;
+export function Summary({ result, onWindowStartChange }: SummaryProps) {
+  const { plan } = result;
   const color =
     plan.daysRemaining === 0
       ? "danger"
@@ -37,78 +32,90 @@ export function Summary({
     success: "text-success",
   }[color];
 
-  const handleCheckAllowance = (
+  // The picker shows what's being typed (a half-typed year like 202 included),
+  // and only a full date moves the window. When the window start changes
+  // from outside, e.g. trips recalculated with a new first entry, follow it.
+  const [draft, setDraft] = useState<
+    CalendarDate | CalendarDateTime | ZonedDateTime | null
+  >(() => parseIsoDate(plan.windowStart));
+  const [shownStart, setShownStart] = useState(plan.windowStart);
+  if (plan.windowStart !== shownStart) {
+    setShownStart(plan.windowStart);
+    if (!draft || toIsoDate(draft) !== plan.windowStart) {
+      setDraft(parseIsoDate(plan.windowStart));
+    }
+  }
+
+  const handleWindowStartChange = (
     date: CalendarDate | CalendarDateTime | ZonedDateTime | null,
   ) => {
+    setDraft(date);
     if (date && date.year >= MIN_YEAR) {
-      onReferenceDateChange(toIsoDate(date));
+      onWindowStartChange(toIsoDate(date));
     }
   };
 
   return (
-    <section aria-live="polite" className="flex flex-col gap-4">
-      <OverstayAlert trips={trips} />
-
-      <Card shadow="sm" className="bg-default-100">
-        <CardBody className="gap-5 p-5">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="text-large font-semibold">Your allowance</h2>
-              <p className="text-small text-default-500">
-                Window: {formatDate(plan.windowStart)} to{" "}
-                {formatDate(plan.referenceDate)}
-              </p>
-            </div>
-            <DatePicker
-              variant="bordered"
-              label="Check allowance on"
-              className="sm:max-w-[200px]"
-              defaultValue={parseIsoDate(referenceDate)}
-              onChange={handleCheckAllowance}
-            />
+    <Card shadow="sm" className="bg-default-100">
+      <CardBody className="gap-5 p-5">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row">
+          <div>
+            <h2 className="text-large font-semibold">Your allowance</h2>
+            <p className="text-small text-default-500">
+              Window: {formatDate(plan.windowStart)} to{" "}
+              {formatDate(plan.windowEnd)}
+            </p>
           </div>
-
-          <Progress
-            aria-label="Days used in the last 180 days"
-            value={Math.min(plan.daysUsed, MAX_DAYS)}
-            maxValue={MAX_DAYS}
-            color={color}
-            size="md"
-            showValueLabel={false}
+          <DatePicker
+            variant="bordered"
+            label="Window starts on"
+            description="Defaults to your first entry date"
+            className="sm:max-w-[200px]"
+            value={draft}
+            onChange={handleWindowStartChange}
           />
+        </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <div className="text-small text-default-500">Days used</div>
-              <div className="text-3xl font-semibold">
-                {plan.daysUsed}
-                <span className="text-medium font-normal text-default-400">
-                  {" "}
-                  / {MAX_DAYS}
-                </span>
-              </div>
-            </div>
-            <div>
-              <div className="text-small text-default-500">Days remaining</div>
-              <div className={clsx("text-3xl font-semibold", remainingText)}>
-                {plan.daysRemaining}
-              </div>
-            </div>
-            <div>
-              <div className="text-small text-default-500">
-                Next stay you can start
-              </div>
-              <div className="font-medium">
-                {formatDate(plan.nextEntry)}
-                <span className="block text-small font-normal text-default-500">
-                  until {formatDate(plan.nextLastDay)} (
-                  {plural(plan.nextMaxDays, "day")})
-                </span>
-              </div>
+        <Progress
+          aria-label="Days used in this 180-day window"
+          value={Math.min(plan.daysUsed, MAX_DAYS)}
+          maxValue={MAX_DAYS}
+          color={color}
+          size="md"
+          showValueLabel={false}
+        />
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <div className="text-small text-default-500">Days used</div>
+            <div className="text-3xl font-semibold">
+              {plan.daysUsed}
+              <span className="text-medium font-normal text-default-400">
+                {" "}
+                / {MAX_DAYS}
+              </span>
             </div>
           </div>
-        </CardBody>
-      </Card>
-    </section>
+          <div>
+            <div className="text-small text-default-500">Days remaining</div>
+            <div className={clsx("text-3xl font-semibold", remainingText)}>
+              {plan.daysRemaining}
+            </div>
+          </div>
+          <div>
+            <div className="text-small text-default-500">
+              Next stay you can start
+            </div>
+            <div className="font-medium">
+              {formatDate(plan.nextEntry)}
+              <span className="block text-small font-normal text-default-500">
+                until {formatDate(plan.nextLastDay)} (
+                {plural(plan.nextMaxDays, "day")})
+              </span>
+            </div>
+          </div>
+        </div>
+      </CardBody>
+    </Card>
   );
 }

@@ -27,15 +27,14 @@ export type TripResult = {
 };
 
 export type Plan = {
-  /** The date the summary is evaluated for. */
-  referenceDate: string;
-  /** First day of the 180-day window ending on the reference date. */
+  /** First day of the 180-day window: the first entry date, unless the user picked another. */
   windowStart: string;
+  /** Last day of the window, 179 days after `windowStart`. */
+  windowEnd: string;
+  /** Days in the Schengen Area inside the window, planned stays included. */
   daysUsed: number;
   daysRemaining: number;
-  /** Last day of the stay you're on at the reference date, or null if you're not in Schengen then. */
-  currentStayEnd: string | null;
-  /** Earliest day (on/after the reference date, after all planned stays) a new stay could begin. */
+  /** Earliest day (on/after the window start, after all planned stays) a new stay could begin. */
   nextEntry: string;
   /** Last day you could stay if you entered on `nextEntry`. */
   nextLastDay: string;

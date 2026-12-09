@@ -186,7 +186,8 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
  */
 export function calculate(
   trips: TripInput[],
-  referenceDate: string,
+  /** First day of the summary's 180-day window. Defaults to the first entry date. */
+  windowStart: string | null = null,
 ): CalculationResult {
   const valid = trips
     .filter((t) => !isBlank(t))
@@ -227,27 +228,28 @@ export function calculate(
     };
   });
 
-  return { trips: results, plan: buildPlan(allDays, referenceDate) };
+  const start =
+    (windowStart === null ? null : toDayNumber(windowStart)) ??
+    valid[0]?.entry ??
+    (toDayNumber(todayIso()) as number);
+
+  return { trips: results, plan: buildPlan(allDays, start) };
 }
 
-function buildPlan(allDays: ReadonlySet<number>, referenceDate: string): Plan {
-  const ref = toDayNumber(referenceDate) ?? (toDayNumber(todayIso()) as number);
-  const used = countInWindow(allDays, ref);
-
-  // If the reference date falls inside a stay, find the last day of that
-  // continuous presence (chained same-day re-entries included).
-  let currentStayEnd: number | null = null;
-  if (allDays.has(ref)) {
-    currentStayEnd = ref;
-    while (allDays.has(currentStayEnd + 1)) currentStayEnd++;
-  }
+/**
+ * Summary for the 180-day window starting on `start` (a day number), counted
+ * forward: days used inside it, days left, and the next stay you could take.
+ */
+function buildPlan(allDays: ReadonlySet<number>, start: number): Plan {
+  const end = start + WINDOW_DAYS - 1;
+  const used = countInWindow(allDays, end);
 
   // A new stay can't begin until every stay already entered is over: starting
   // earlier would overlap a planned stay, and maxContinuousStay only counts
   // days before the entry, so it would also ignore what those stays use up.
   let lastPlannedDay = -Infinity;
   for (const d of allDays) if (d > lastPlannedDay) lastPlannedDay = d;
-  const searchFrom = lastPlannedDay >= ref ? lastPlannedDay + 1 : ref;
+  const searchFrom = lastPlannedDay >= start ? lastPlannedDay + 1 : start;
 
   // Earliest day from `searchFrom` on which a new stay may begin. Every
   // Schengen day is before `searchFrom`, so by day searchFrom + 179 they have
@@ -260,12 +262,10 @@ function buildPlan(allDays: ReadonlySet<number>, referenceDate: string): Plan {
   }
 
   return {
-    referenceDate: fromDayNumber(ref),
-    windowStart: fromDayNumber(ref - (WINDOW_DAYS - 1)),
+    windowStart: fromDayNumber(start),
+    windowEnd: fromDayNumber(end),
     daysUsed: used,
     daysRemaining: Math.max(0, MAX_DAYS - used),
-    currentStayEnd:
-      currentStayEnd === null ? null : fromDayNumber(currentStayEnd),
     nextEntry: fromDayNumber(nextEntry),
     nextLastDay: fromDayNumber(nextEntry + allowance.days - 1),
     nextMaxDays: allowance.days,

@@ -48,3 +48,4 @@ Findings from a code review on 2026-12-09. Bugs come first, then unused code, th
   - [x] Constants in constants.ts are each only used in one place. remove constants file and move each constant to the file where it is used
   - [x] Add lint rule to sort imports (`eslint-plugin-simple-import-sort`; `npm run lint:fix` sorts them)
   - [x] Add clsx libraty instead of using template strings for class names
+  - [ ] Calendar should default to the month of the previously set input

@@ -4,16 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { Summary } from "./Summary.tsx";
 
 describe("Summary", () => {
-  it("renders the allowance summary and alert", () => {
+  it("renders the allowance summary for the window", () => {
     render(
       <Summary
         result={{
           plan: {
-            referenceDate: "2025-01-15",
-            windowStart: "2024-07-18",
+            windowStart: "2024-12-01",
+            windowEnd: "2025-05-29",
             daysUsed: 25,
             daysRemaining: 65,
-            currentStayEnd: null,
             nextEntry: "2025-01-16",
             nextLastDay: "2025-02-10",
             nextMaxDays: 25,
@@ -33,8 +32,7 @@ describe("Summary", () => {
             },
           ],
         }}
-        referenceDate="2025-01-15"
-        onReferenceDateChange={vi.fn()}
+        onWindowStartChange={vi.fn()}
       />,
     );
 
@@ -42,6 +40,8 @@ describe("Summary", () => {
       screen.getByRole("heading", { name: /your allowance/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/days used/i)).toBeInTheDocument();
-    expect(screen.getByText(/no overstays/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/window: december 1st 2024 to may 29th 2025/i),
+    ).toBeInTheDocument();
   });
 });
