@@ -1,16 +1,13 @@
 import { Button, Chip, DatePicker } from "@heroui/react";
 import { TrashIcon } from "@heroicons/react/24/outline";
-import clsx from "clsx";
-import { motion } from "framer-motion";
-import * as React from "react";
+import { useMemo } from "react";
 import { type Control, Controller } from "react-hook-form";
-import { ROW_GRID } from "../../constants.ts";
 import { parseIsoDate, toIsoDate } from "../../utils/dates.ts";
 import { formatDate, plural } from "../../utils/format.ts";
 import type { TripInput, TripResult } from "../../types.ts";
 import { Cell } from "../Cell/Cell.tsx";
 
-type Props = {
+type TripRowProps = {
   index: number;
   trip: TripInput;
   error?: { entry?: string; exit?: string };
@@ -19,11 +16,16 @@ type Props = {
   onRemove: (id: string) => void;
 };
 
-const TripRow = React.forwardRef<HTMLLIElement, Props>(function TripRow(
-  { index, trip, error, result, control, onRemove },
-  ref,
-) {
-  const over = result?.overstay ?? false;
+export function TripRow({
+  index,
+  trip,
+  error,
+  result,
+  control,
+  onRemove,
+}: TripRowProps) {
+  const entryValue = useMemo(() => parseIsoDate(trip.entry), [trip.entry]);
+  const exitValue = useMemo(() => parseIsoDate(trip.exit), [trip.exit]);
   const chipColor = result?.overstay
     ? "danger"
     : result && result.daysInLast180 >= 80
@@ -31,24 +33,7 @@ const TripRow = React.forwardRef<HTMLLIElement, Props>(function TripRow(
       : "success";
 
   return (
-    <motion.li
-      ref={ref}
-      layout
-      initial={{ opacity: 0, height: 0, marginBottom: 0, scale: 0.98, y: 8 }}
-      animate={{
-        opacity: 1,
-        height: "auto",
-        scale: 1,
-        y: 0,
-      }}
-      exit={{ opacity: 0, height: 0, marginBottom: 0, scale: 0.98 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
-      className={clsx(
-        "border-default-200 grid grid-cols-1 gap-3 rounded-large border p-4 items-center overflow-hidden lg:gap-4 lg:border-0 lg:border-t lg:rounded-none lg:px-0 lg:py-3",
-        ROW_GRID,
-        over && "bg-danger-50/50",
-      )}
-    >
+    <>
       <Controller
         name={`trips.${index}.entry`}
         control={control}
@@ -57,7 +42,7 @@ const TripRow = React.forwardRef<HTMLLIElement, Props>(function TripRow(
             variant="bordered"
             aria-label={`Date of entry, stay ${index + 1}`}
             labelPlacement="inside"
-            value={parseIsoDate(field.value)}
+            value={entryValue}
             onChange={(date) => {
               field.onChange(date ? toIsoDate(date) : "");
             }}
@@ -73,8 +58,8 @@ const TripRow = React.forwardRef<HTMLLIElement, Props>(function TripRow(
           <DatePicker
             variant="bordered"
             aria-label={`Date of exit, stay ${index + 1}`}
-            minValue={trip.entry ? parseIsoDate(trip.entry) : undefined}
-            value={parseIsoDate(field.value)}
+            minValue={entryValue ?? undefined}
+            value={exitValue}
             onChange={(date) => {
               field.onChange(date ? toIsoDate(date) : "");
             }}
@@ -137,8 +122,6 @@ const TripRow = React.forwardRef<HTMLLIElement, Props>(function TripRow(
           <TrashIcon className="size-4" />
         </Button>
       </div>
-    </motion.li>
+    </>
   );
-});
-
-export { TripRow };
+}

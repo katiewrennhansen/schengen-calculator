@@ -9,7 +9,10 @@ vi.mock("framer-motion", async () => {
     {},
     {
       get: (_target, tag: string) => {
-        return ({ children, ...props }: Record<string, unknown>) => {
+        return ({
+          children,
+          ...props
+        }: { children?: React.ReactNode } & Record<string, unknown>) => {
           const safeProps = { ...props } as Record<string, unknown>;
           delete safeProps.layout;
           delete safeProps.initial;

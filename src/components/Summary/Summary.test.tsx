@@ -12,6 +12,7 @@ describe("Summary", () => {
             windowStart: "2024-07-18",
             daysUsed: 25,
             daysRemaining: 65,
+            currentStayEnd: null,
             nextEntry: "2025-01-16",
             nextLastDay: "2025-02-10",
             nextMaxDays: 25,

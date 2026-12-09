@@ -12,8 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest --run",
-    "lint": "eslint . --ext .ts,.tsx",
-    "lint:fix": "eslint . --ext .ts,.tsx --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": " prettier --write .",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"

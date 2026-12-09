@@ -10,7 +10,6 @@ describe("CalculatorForm", () => {
     render(
       <CalculatorForm
         trips={[]}
-        errors={{}}
         result={null}
         onCalculate={onCalculate}
         onReset={onReset}

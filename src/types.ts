@@ -33,7 +33,9 @@ export type Plan = {
   windowStart: string;
   daysUsed: number;
   daysRemaining: number;
-  /** Earliest day (on/after the reference date) you could be in Schengen. */
+  /** Last day of the stay you're on at the reference date, or null if you're not in Schengen then. */
+  currentStayEnd: string | null;
+  /** Earliest day (on/after the reference date, after all planned stays) a new stay could begin. */
   nextEntry: string | null;
   /** Last day you could stay if you entered on `nextEntry`. */
   nextLastDay: string | null;

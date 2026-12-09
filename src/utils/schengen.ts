@@ -23,6 +23,12 @@ import type {
 export const MAX_DAYS = 90;
 export const WINDOW_DAYS = 180;
 
+/**
+ * Years with fewer than four digits come from a year that's still being typed
+ * (deleting a digit from 2025 gives 202), so validation rejects them.
+ */
+export const MIN_YEAR = 1000;
+
 const MS_PER_DAY = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -113,6 +119,14 @@ export function createTrip(patch: Partial<TripInput> = {}): TripInput {
 /** A row with neither date filled in is treated as blank and ignored. */
 export const isBlank = (t: TripInput) => !t.entry && !t.exit;
 
+const MIN_DAY = Date.UTC(MIN_YEAR, 0, 1) / MS_PER_DAY;
+
+/** Like toDayNumber, but also rejects half-typed years (see MIN_YEAR). */
+function toValidDay(iso: string): number | null {
+  const day = toDayNumber(iso);
+  return day !== null && day >= MIN_DAY ? day : null;
+}
+
 export function validateTrips(trips: TripInput[]): ValidationErrors {
   const errors: ValidationErrors = {};
   const set = (id: string, field: "entry" | "exit", msg: string) => {
@@ -123,8 +137,8 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
 
   for (const t of trips) {
     if (isBlank(t)) continue;
-    const entry = toDayNumber(t.entry);
-    const exit = toDayNumber(t.exit);
+    const entry = toValidDay(t.entry);
+    const exit = toValidDay(t.exit);
 
     if (entry === null) set(t.id, "entry", "Enter a valid entry date");
     if (exit === null) set(t.id, "exit", "Enter a valid exit date");
@@ -139,7 +153,11 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
 
   // Overlap check. Sharing exactly one day (exit == next entry) is allowed:
   // that day is only counted once.
-  const sorted = [...parsed].sort((a, b) => a.entry - b.entry);
+  // Tie-break on exit so stays with the same entry date get the same answer
+  // whatever order they were entered in.
+  const sorted = [...parsed].sort(
+    (a, b) => a.entry - b.entry || a.exit - b.exit,
+  );
   for (let i = 0; i < sorted.length; i++) {
     for (let j = i + 1; j < sorted.length; j++) {
       const a = sorted[i];
@@ -210,27 +228,46 @@ function buildPlan(allDays: ReadonlySet<number>, referenceDate: string): Plan {
   const ref = toDayNumber(referenceDate) ?? (toDayNumber(todayIso()) as number);
   const used = countInWindow(allDays, ref);
 
-  // Earliest day on/after the reference date on which a new stay may begin.
+  // If the reference date falls inside a stay, find the last day of that
+  // continuous presence (chained same-day re-entries included).
+  let currentStayEnd: number | null = null;
+  if (allDays.has(ref)) {
+    currentStayEnd = ref;
+    while (allDays.has(currentStayEnd + 1)) currentStayEnd++;
+  }
+
+  // A new stay can't begin until every stay already entered is over: starting
+  // earlier would overlap a planned stay, and maxContinuousStay only counts
+  // days before the entry, so it would also ignore what those stays use up.
+  let lastPlannedDay = -Infinity;
+  for (const d of allDays) if (d > lastPlannedDay) lastPlannedDay = d;
+  const searchFrom = lastPlannedDay >= ref ? lastPlannedDay + 1 : ref;
+
+  // Earliest day from `searchFrom` on which a new stay may begin.
   let nextEntry: number | null = null;
-  for (let d = ref; d < ref + WINDOW_DAYS; d++) {
-    if (maxContinuousStay(allDays, d).days > 0) {
+  let allowance: { lastDay: number | null; days: number } = {
+    lastDay: null,
+    days: 0,
+  };
+  for (let d = searchFrom; d < searchFrom + WINDOW_DAYS; d++) {
+    const stay = maxContinuousStay(allDays, d);
+    if (stay.days > 0) {
       nextEntry = d;
+      allowance = stay;
       break;
     }
   }
-  const allowance =
-    nextEntry === null ? null : maxContinuousStay(allDays, nextEntry);
 
   return {
     referenceDate: fromDayNumber(ref),
     windowStart: fromDayNumber(ref - (WINDOW_DAYS - 1)),
     daysUsed: used,
     daysRemaining: Math.max(0, MAX_DAYS - used),
+    currentStayEnd:
+      currentStayEnd === null ? null : fromDayNumber(currentStayEnd),
     nextEntry: nextEntry === null ? null : fromDayNumber(nextEntry),
     nextLastDay:
-      allowance?.lastDay === null || allowance === null
-        ? null
-        : fromDayNumber(allowance.lastDay),
-    nextMaxDays: allowance?.days ?? 0,
+      allowance.lastDay === null ? null : fromDayNumber(allowance.lastDay),
+    nextMaxDays: allowance.days,
   };
 }

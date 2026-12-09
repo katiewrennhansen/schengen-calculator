@@ -1,11 +1,16 @@
 import { Card, CardBody, DatePicker, Progress } from "@heroui/react";
+import type {
+  CalendarDate,
+  CalendarDateTime,
+  ZonedDateTime,
+} from "@internationalized/date";
 import { OverstayAlert } from "../OverstayAlert/OverstayAlert.tsx";
 import { parseIsoDate, toIsoDate } from "../../utils/dates.ts";
 import { formatDate, plural } from "../../utils/format.ts";
-import { MAX_DAYS } from "../../utils/schengen.ts";
+import { MAX_DAYS, MIN_YEAR } from "../../utils/schengen.ts";
 import type { CalculationResult } from "../../types.ts";
 
-type Props = {
+type SummaryProps = {
   result: CalculationResult;
   referenceDate: string;
   onReferenceDateChange: (iso: string) => void;
@@ -15,7 +20,7 @@ export function Summary({
   result,
   referenceDate,
   onReferenceDateChange,
-}: Props) {
+}: SummaryProps) {
   const { plan, trips } = result;
   const color =
     plan.daysRemaining === 0
@@ -29,6 +34,14 @@ export function Summary({
     warning: "text-warning",
     success: "text-success",
   }[color];
+
+  const handleCheckAllowance = (
+    date: CalendarDate | CalendarDateTime | ZonedDateTime | null,
+  ) => {
+    if (date && date.year >= MIN_YEAR) {
+      onReferenceDateChange(toIsoDate(date));
+    }
+  };
 
   return (
     <section aria-live="polite" className="flex flex-col gap-4">
@@ -48,10 +61,8 @@ export function Summary({
               variant="bordered"
               label="Check allowance on"
               className="sm:max-w-[200px]"
-              value={parseIsoDate(referenceDate)}
-              onChange={(date) => {
-                onReferenceDateChange(date ? toIsoDate(date) : "");
-              }}
+              defaultValue={parseIsoDate(referenceDate)}
+              onChange={handleCheckAllowance}
             />
           </div>
 

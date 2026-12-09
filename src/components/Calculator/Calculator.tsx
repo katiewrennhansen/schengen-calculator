@@ -9,7 +9,7 @@ import {
   todayIso,
   validateTrips,
 } from "../../utils/schengen.ts";
-import type { TripInput, ValidationErrors } from "../../types.ts";
+import type { TripInput } from "../../types.ts";
 
 export function Calculator() {
   const [submittedTrips, setSubmittedTrips] = useState<TripInput[]>([
@@ -19,16 +19,12 @@ export function Calculator() {
   const [calculated, setCalculated] = useState(false);
   const resetModal = useDisclosure();
 
-  const errors: ValidationErrors = validateTrips(submittedTrips);
-  const hasErrors = Object.keys(errors).length > 0;
-
-  const result = useMemo(
-    () =>
-      calculated && !hasErrors
-        ? calculate(submittedTrips, referenceDate)
-        : null,
-    [calculated, hasErrors, submittedTrips, referenceDate],
-  );
+  const result = useMemo(() => {
+    if (!calculated) return null;
+    const hasErrors = Object.keys(validateTrips(submittedTrips)).length > 0;
+    if (hasErrors) return null;
+    return calculate(submittedTrips, referenceDate);
+  }, [calculated, submittedTrips, referenceDate]);
 
   const calculateTrips = (nextTrips: TripInput[]) => {
     setSubmittedTrips(nextTrips);
@@ -37,6 +33,7 @@ export function Calculator() {
 
   const reset = () => {
     setSubmittedTrips([createTrip()]);
+    setReferenceDate(todayIso());
     setCalculated(false);
     resetModal.onClose();
   };
@@ -57,7 +54,6 @@ export function Calculator() {
         <CardBody className="p-4 sm:p-5">
           <CalculatorForm
             trips={submittedTrips}
-            errors={errors}
             result={result}
             onCalculate={calculateTrips}
             onReset={resetModal.onOpen}

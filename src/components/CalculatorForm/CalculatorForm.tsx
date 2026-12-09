@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@heroui/react";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { useForm, useWatch } from "react-hook-form";
-import { AnimatePresence } from "framer-motion";
+import clsx from "clsx";
+import { AnimatePresence, motion } from "framer-motion";
 import { COLUMN_HEADERS, ROW_GRID } from "../../constants.ts";
-import { isBlank } from "../../utils/schengen.ts";
+import { isBlank, validateTrips } from "../../utils/schengen.ts";
 import type {
   CalculationResult,
   TripInput,
@@ -14,7 +15,6 @@ import { TripRow } from "../TripRow/TripRow.tsx";
 
 type CalculatorFormProps = {
   trips: TripInput[];
-  errors: ValidationErrors;
   result: CalculationResult | null;
   onCalculate: (nextTrips: TripInput[]) => void;
   onReset: () => void;
@@ -22,7 +22,6 @@ type CalculatorFormProps = {
 
 export function CalculatorForm({
   trips,
-  errors,
   result,
   onCalculate,
   onReset,
@@ -31,8 +30,12 @@ export function CalculatorForm({
     defaultValues: { trips },
     mode: "onSubmit",
   });
-  const [showErrors, setShowErrors] = useState(false);
+  const [checked, setChecked] = useState<{
+    errors: ValidationErrors;
+    dates: Map<string, string>;
+  } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
   const resultById = useMemo(
     () => new Map(result?.trips.map((r) => [r.id, r])),
     [result],
@@ -44,8 +47,13 @@ export function CalculatorForm({
 
   const formTrips = useWatch({ control: form.control, name: "trips" }) ?? trips;
 
+  const errorFor = (trip: TripInput) =>
+    checked?.dates.get(trip.id) === `${trip.entry}|${trip.exit}`
+      ? checked.errors[trip.id]
+      : undefined;
+
   const handleAdd = () => {
-    setShowErrors(false);
+    setChecked(null);
     setNotice(null);
 
     const nextTrip: TripInput = {
@@ -60,7 +68,7 @@ export function CalculatorForm({
   };
 
   const handleRemove = (id: string) => {
-    setShowErrors(false);
+    setChecked(null);
     setNotice(null);
 
     form.setValue(
@@ -71,7 +79,10 @@ export function CalculatorForm({
   };
 
   const handleCalculate = form.handleSubmit(() => {
-    setShowErrors(true);
+    setChecked({
+      errors: validateTrips(formTrips),
+      dates: new Map(formTrips.map((t) => [t.id, `${t.entry}|${t.exit}`])),
+    });
     setNotice(null);
 
     const filled = formTrips.filter((t) => !isBlank(t));
@@ -96,17 +107,41 @@ export function CalculatorForm({
 
       <ul className="flex flex-col gap-4 lg:gap-0">
         <AnimatePresence initial={false} mode="popLayout">
-          {formTrips.map((trip, i) => (
-            <TripRow
-              key={trip.id}
-              index={i}
-              trip={trip}
-              error={showErrors ? errors[trip.id] : undefined}
-              result={resultById?.get(trip.id)}
-              control={form.control}
-              onRemove={handleRemove}
-            />
-          ))}
+          {formTrips.map((trip, i) => {
+            const tripResult = resultById.get(trip.id);
+            // The <li> is AnimatePresence's direct child, so popLayout can
+            // attach its ref to it.
+            return (
+              <motion.li
+                key={trip.id}
+                layout
+                initial={{
+                  opacity: 0,
+                  height: 0,
+                  marginBottom: 0,
+                  scale: 0.98,
+                  y: 8,
+                }}
+                animate={{ opacity: 1, height: "auto", scale: 1, y: 0 }}
+                exit={{ opacity: 0, height: 0, marginBottom: 0, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                className={clsx(
+                  "border-default-200 grid grid-cols-1 gap-3 rounded-large border p-4 items-center overflow-hidden lg:gap-4 lg:border-0 lg:border-t lg:rounded-none lg:px-0 lg:py-3",
+                  ROW_GRID,
+                  tripResult?.overstay && "bg-danger-50/50",
+                )}
+              >
+                <TripRow
+                  index={i}
+                  trip={trip}
+                  error={errorFor(trip)}
+                  result={tripResult}
+                  control={form.control}
+                  onRemove={handleRemove}
+                />
+              </motion.li>
+            );
+          })}
         </AnimatePresence>
       </ul>
 

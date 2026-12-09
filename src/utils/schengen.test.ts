@@ -105,3 +105,28 @@ test("saved trips can be restored from local storage", () => {
   savePersistedTrips(trips);
   expect(loadPersistedTrips()).toEqual(trips);
 });
+
+test("overlap check gives the same answer whatever order stays are entered in", () => {
+  const long = t("long", "2025-01-05", "2025-01-10");
+  const oneDay = t("oneDay", "2025-01-05", "2025-01-05");
+  expect(validateTrips([long, oneDay])).toEqual(validateTrips([oneDay, long]));
+});
+
+test("on a date inside a stay, the plan shows the current stay and the next stay starts after it", () => {
+  const r = calculate([t("a", "2025-01-01", "2025-03-31")], "2025-02-01");
+  expect(r.plan.currentStayEnd).toBe("2025-03-31");
+  // All 90 days are used by 31 Mar, so nothing is free until Jan 1 rolls out.
+  expect(r.plan.nextEntry).toBe("2025-06-30");
+});
+
+test("the next stay starts after planned future stays, not before them", () => {
+  const r = calculate([t("future", "2025-05-01", "2025-05-10")], "2025-01-01");
+  expect(r.plan.currentStayEnd).toBeNull();
+  expect(r.plan.nextEntry).toBe("2025-05-11");
+  expect(r.plan.nextMaxDays).toBe(80);
+});
+
+test("validation flags a half-typed year", () => {
+  const e = validateTrips([t("a", "0202-12-03", "2025-12-10")]);
+  expect(Boolean(e.a?.entry)).toBe(true);
+});
