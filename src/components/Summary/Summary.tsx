@@ -4,11 +4,11 @@ import type {
   CalendarDateTime,
   ZonedDateTime,
 } from "@internationalized/date";
-import { OverstayAlert } from "../OverstayAlert/OverstayAlert.tsx";
-import { parseIsoDate, toIsoDate } from "../../utils/dates.ts";
-import { formatDate, plural } from "../../utils/format.ts";
-import { MAX_DAYS, MIN_YEAR } from "../../utils/schengen.ts";
-import type { CalculationResult } from "../../types.ts";
+import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
+import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
+import { formatDate, plural } from "@/utils/format.ts";
+import { MAX_DAYS, MIN_YEAR } from "@/utils/schengen.ts";
+import type { CalculationResult } from "@/types.ts";
 
 type SummaryProps = {
   result: CalculationResult;
@@ -97,17 +97,11 @@ export function Summary({
                 Next stay you can start
               </div>
               <div className="font-medium">
-                {plan.nextEntry ? (
-                  <>
-                    {formatDate(plan.nextEntry)}
-                    <span className="block text-small font-normal text-default-500">
-                      until {formatDate(plan.nextLastDay)} (
-                      {plural(plan.nextMaxDays, "day")})
-                    </span>
-                  </>
-                ) : (
-                  "None within the next 180 days"
-                )}
+                {formatDate(plan.nextEntry)}
+                <span className="block text-small font-normal text-default-500">
+                  until {formatDate(plan.nextLastDay)} (
+                  {plural(plan.nextMaxDays, "day")})
+                </span>
               </div>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { OverstayAlert } from "./OverstayAlert.tsx";
-import { createTestTrip } from "../../test/testUtils.ts";
+import { createTestTrip } from "@/test/testUtils.ts";
 
 describe("OverstayAlert", () => {
   it("renders the success state when no trips overstay", () => {

@@ -17,13 +17,10 @@ Findings from a code review on 2026-12-09. Bugs come first, then unused code, th
 
 ## Unused code
 
-- [ ] **[src/utils/storage.ts](src/utils/storage.ts) isn't used by the app**; only a test imports it, so nothing is saved to localStorage. Either connect it to the app or delete it and its test in `schengen.test.ts`. If you keep it:
-  - [ ] Merge the near-duplicate `savePersistedState` and `savePersistedTrips`.
-  - [ ] Use `todayIso()` instead of the UTC `toISOString()` fallback.
-- [ ] **Shrink [src/utils/dates.ts](src/utils/dates.ts).** The `Date` and `string` branches of `toIsoDate` are never reached, and the `Date` branch would give an off-by-one date in some time zones. `isCalendarDateLike` isn't needed because a `CalendarDate` already gives ISO format from `.toString()`.
-- [ ] **Remove the unused `@` alias** in [vite.config.ts](vite.config.ts); every import is relative.
-- [ ] **Drop `react-icons`**, used for a single airplane icon. Heroicons `PaperAirplaneIcon` can replace it. ([src/components/Header/Header.tsx:3](src/components/Header/Header.tsx#L3))
-- [ ] **Remove the "None within the next 180 days" branch.** It can never show, because `nextEntry` is always found within 180 days. ([src/components/Summary/Summary.tsx:97](src/components/Summary/Summary.tsx#L97))
+- [x] **Deleted `src/utils/storage.ts`** and its test. It was never used by the app, so nothing was being saved to localStorage.
+- [x] **Shrink [src/utils/dates.ts](src/utils/dates.ts).** The `Date` and `string` branches of `toIsoDate` are never reached, and the `Date` branch would give an off-by-one date in some time zones. `isCalendarDateLike` isn't needed because a `CalendarDate` already gives ISO format from `.toString()`.
+- [x] **`@` alias:** was set up in Vite only and unused. It's now in both [vite.config.ts](vite.config.ts) and [tsconfig.json](tsconfig.json), and every import that used `../` now uses `@/`.
+- [x] **Remove the "None within the next 180 days" branch.** It can never show, because `nextEntry` is always found within 180 days. `Plan.nextEntry` and `nextLastDay` are now always strings.
 
 ## Duplication and simplification
 

@@ -5,7 +5,6 @@ import {
   validateTrips,
 } from "./schengen.ts";
 import { expect, test } from "vitest";
-import { loadPersistedTrips, savePersistedTrips } from "./storage.ts";
 
 const t = (id: string, entry: string, exit: string) => ({ id, entry, exit });
 
@@ -81,29 +80,6 @@ test("results are returned in chronological order", () => {
     "2025-06-01",
   );
   expect(r.trips.map((x) => x.id)).toEqual(["early", "late"]);
-});
-
-test("saved trips can be restored from local storage", () => {
-  const store = new Map<string, string>();
-  const rawStorage = {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      store.set(key, value);
-    },
-    removeItem: (key: string) => {
-      store.delete(key);
-    },
-  } satisfies Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-  globalThis.localStorage = rawStorage as Storage;
-
-  const trips = [
-    { id: "trip-0", entry: "2025-01-01", exit: "2025-01-10" },
-    { id: "trip-1", entry: "2025-02-15", exit: "2025-02-20" },
-  ];
-
-  savePersistedTrips(trips);
-  expect(loadPersistedTrips()).toEqual(trips);
 });
 
 test("overlap check gives the same answer whatever order stays are entered in", () => {

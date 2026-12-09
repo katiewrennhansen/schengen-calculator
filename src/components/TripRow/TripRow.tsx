@@ -2,10 +2,10 @@ import { Button, Chip, DatePicker } from "@heroui/react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { useMemo } from "react";
 import { type Control, Controller } from "react-hook-form";
-import { parseIsoDate, toIsoDate } from "../../utils/dates.ts";
-import { formatDate, plural } from "../../utils/format.ts";
-import type { TripInput, TripResult } from "../../types.ts";
-import { Cell } from "../Cell/Cell.tsx";
+import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
+import { formatDate, plural } from "@/utils/format.ts";
+import type { TripInput, TripResult } from "@/types.ts";
+import { Cell } from "@/components/Cell/Cell.tsx";
 
 type TripRowProps = {
   index: number;

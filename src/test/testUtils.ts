@@ -1,4 +1,4 @@
-import type { TripResult } from "../types";
+import type { TripResult } from "@/types.ts";
 
 export function createTestTrip(
   overrides: Partial<TripResult> = {},

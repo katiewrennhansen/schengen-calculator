@@ -18,7 +18,7 @@ import type {
   TripInput,
   TripResult,
   ValidationErrors,
-} from "../types.ts";
+} from "@/types.ts";
 
 export const MAX_DAYS = 90;
 export const WINDOW_DAYS = 180;
@@ -243,19 +243,14 @@ function buildPlan(allDays: ReadonlySet<number>, referenceDate: string): Plan {
   for (const d of allDays) if (d > lastPlannedDay) lastPlannedDay = d;
   const searchFrom = lastPlannedDay >= ref ? lastPlannedDay + 1 : ref;
 
-  // Earliest day from `searchFrom` on which a new stay may begin.
-  let nextEntry: number | null = null;
-  let allowance: { lastDay: number | null; days: number } = {
-    lastDay: null,
-    days: 0,
-  };
-  for (let d = searchFrom; d < searchFrom + WINDOW_DAYS; d++) {
-    const stay = maxContinuousStay(allDays, d);
-    if (stay.days > 0) {
-      nextEntry = d;
-      allowance = stay;
-      break;
-    }
+  // Earliest day from `searchFrom` on which a new stay may begin. Every
+  // Schengen day is before `searchFrom`, so by day searchFrom + 179 they have
+  // all left the window: this loop runs at most 180 times.
+  let nextEntry = searchFrom;
+  let allowance = maxContinuousStay(allDays, nextEntry);
+  while (allowance.days === 0) {
+    nextEntry++;
+    allowance = maxContinuousStay(allDays, nextEntry);
   }
 
   return {
@@ -265,9 +260,8 @@ function buildPlan(allDays: ReadonlySet<number>, referenceDate: string): Plan {
     daysRemaining: Math.max(0, MAX_DAYS - used),
     currentStayEnd:
       currentStayEnd === null ? null : fromDayNumber(currentStayEnd),
-    nextEntry: nextEntry === null ? null : fromDayNumber(nextEntry),
-    nextLastDay:
-      allowance.lastDay === null ? null : fromDayNumber(allowance.lastDay),
+    nextEntry: fromDayNumber(nextEntry),
+    nextLastDay: fromDayNumber(nextEntry + allowance.days - 1),
     nextMaxDays: allowance.days,
   };
 }
