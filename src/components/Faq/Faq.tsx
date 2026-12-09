@@ -11,7 +11,7 @@ const FAQS: FaqEntry[] = [
   {
     question: "Which countries are in the Schengen Area?",
     answer:
-      "Most EU countries, plus Iceland, Liechtenstein, Norway and Switzerland. A few EU countries, such as Ireland, are not part of it, and the list changes when new countries join, so check the current list before you travel. Days spent in countries outside the Schengen Area don't count toward your 90 days.",
+      "29 countries: 25 EU countries plus Iceland, Liechtenstein, Norway and Switzerland. Cyprus and Ireland are in the EU but not in the Schengen Area, so days you spend there don't count toward your 90 days, and neither do days in any other country outside the area. The list can change when new countries join, so check the current list before you travel.",
   },
   {
     question: "Does my allowance reset after 180 days?",
@@ -26,7 +26,7 @@ const FAQS: FaqEntry[] = [
   {
     question: "Do I need a visa, and does the 90/180 rule still apply?",
     answer:
-      "It depends on your nationality. The EU keeps a list, in Regulation (EU) 2018/1806, of the countries whose citizens need a Schengen visa for short stays and the countries whose citizens can visit without one, and individual Schengen countries can make exceptions for certain groups of travellers. Either way, the 90-days-in-180 limit applies. If you need a visa, it may also allow fewer days or only certain dates, so follow whichever limit is stricter.",
+      "It depends on your nationality. The EU keeps a list, in Regulation (EU) 2018/1806, of the countries whose citizens need a Schengen visa for short stays and the countries whose citizens can visit without one, and individual Schengen countries can make exceptions for certain groups of travellers. Either way, the 90-days-in-180 limit applies. If you need a visa, check the length of stay printed on your visa sticker: if it allows fewer than 90 days, that is your limit and this calculator can't account for it, so go by your visa instead.",
   },
   {
     question: "Does time on a residence permit or long-stay visa count?",
@@ -78,13 +78,13 @@ export function Faq() {
             </AccordionItem>
           ))}
         </Accordion>
-        <p className="text-small text-default-600">
+        <p className="text-tiny text-default-600">
           For the official rules, see the European Commission's{" "}
           <Link
             href="https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/eu-visa-policy_en"
             isExternal
             showAnchorIcon
-            size="sm"
+            className="text-tiny"
           >
             EU visa policy
             <span className="sr-only"> (opens in a new tab)</span>
