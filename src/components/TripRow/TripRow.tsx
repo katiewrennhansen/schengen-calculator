@@ -4,13 +4,17 @@ import { useMemo } from "react";
 import { type Control, Controller } from "react-hook-form";
 import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
-import type { TripInput, TripResult } from "@/types.ts";
+import { MAX_DAYS } from "@/utils/schengen.ts";
+import type { TripInput, TripResult, ValidationErrors } from "@/types.ts";
 import { Cell } from "@/components/Cell/Cell.tsx";
+
+/** From this many days in the window, the count is shown as a warning. */
+const NEAR_LIMIT_DAYS = 80;
 
 type TripRowProps = {
   index: number;
   trip: TripInput;
-  error?: { entry?: string; exit?: string };
+  error?: ValidationErrors[string];
   result?: TripResult;
   control: Control<{ trips: TripInput[] }>;
   onRemove: (id: string) => void;
@@ -28,7 +32,7 @@ export function TripRow({
   const exitValue = useMemo(() => parseIsoDate(trip.exit), [trip.exit]);
   const chipColor = result?.overstay
     ? "danger"
-    : result && result.daysInLast180 >= 80
+    : result && result.daysInLast180 >= NEAR_LIMIT_DAYS
       ? "warning"
       : "success";
 
@@ -41,7 +45,6 @@ export function TripRow({
           <DatePicker
             variant="bordered"
             aria-label={`Date of entry, stay ${index + 1}`}
-            labelPlacement="inside"
             value={entryValue}
             onChange={(date) => {
               field.onChange(date ? toIsoDate(date) : "");
@@ -78,7 +81,7 @@ export function TripRow({
       <Cell label="Days in last 180 days">
         {result ? (
           <Chip size="sm" variant="flat" color={chipColor}>
-            {result.daysInLast180} / 90
+            {result.daysInLast180} / {MAX_DAYS}
           </Chip>
         ) : (
           <span>{"\u2013"}</span>

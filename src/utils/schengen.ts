@@ -87,14 +87,20 @@ export function maxContinuousStay(
   priorDays: ReadonlySet<number>,
   entry: number,
 ): { lastDay: number | null; days: number } {
-  const days = new Set<number>();
-  for (const d of priorDays) if (d < entry) days.add(d);
+  // Present on day d: a prior day before `entry`, or any day of the new stay.
+  const present = (d: number) => d >= entry || priorDays.has(d);
+
+  // Slide the 180-day window forward one day at a time, keeping a running
+  // count: the new day enters it and the day 180 days back leaves it.
+  // Start with the window ending the day before `entry`.
+  let count = 0;
+  for (let d = entry - WINDOW_DAYS; d < entry; d++) if (present(d)) count++;
 
   let last = entry - 1;
   // A continuous stay can never exceed 90 days, so 180 iterations is a safe cap.
   for (let d = entry; d < entry + WINDOW_DAYS; d++) {
-    days.add(d);
-    if (countInWindow(days, d) > MAX_DAYS) break;
+    count += 1 - (present(d - WINDOW_DAYS) ? 1 : 0);
+    if (count > MAX_DAYS) break;
     last = d;
   }
   const length = last - entry + 1;

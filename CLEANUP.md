@@ -24,21 +24,26 @@ Findings from a code review on 2026-12-09. Bugs come first, then unused code, th
 
 ## Duplication and simplification
 
-- [ ] **`resultById?.get`:** drop the `?.`, since `resultById` is always a `Map`. ([src/components/CalculatorForm/CalculatorForm.tsx:105](src/components/CalculatorForm/CalculatorForm.tsx#L105))
-- [ ] **Make trip IDs in one place:** `handleAdd` should call `createTrip()` instead of building its own `trip-${Date.now()}-…` ID. ([src/components/CalculatorForm/CalculatorForm.tsx:51](src/components/CalculatorForm/CalculatorForm.tsx#L51))
-- [ ] **Switch to `useFieldArray`.** It replaces `handleAdd`, `handleRemove`, `useWatch` and the `formTrips` fallback. Drop `shouldValidate: true`, which does nothing because no validation rules are registered.
-- [ ] **`buildPlan`:**
+- [x] **`resultById?.get`:** drop the `?.`, since `resultById` is always a `Map`. ([src/components/CalculatorForm/CalculatorForm.tsx:105](src/components/CalculatorForm/CalculatorForm.tsx#L105))
+- [x] **Make trip IDs in one place:** `handleAdd` should call `createTrip()` instead of building its own `trip-${Date.now()}-…` ID. ([src/components/CalculatorForm/CalculatorForm.tsx:51](src/components/CalculatorForm/CalculatorForm.tsx#L51))
+- [x] ~~Switch to `useFieldArray`~~ **Skipped:** its `fields` hold a snapshot from the last add or remove, not live values, so `useWatch` would still be needed, and it replaces each row's `id` with its own. Removed the no-op `shouldDirty` and `shouldValidate` options instead.
+- [x] **`buildPlan`:**
   - [x] Keep the `maxContinuousStay` result from the search loop instead of computing it again for `nextEntry`.
   - [x] Simplify the `nextLastDay` expression to `allowance?.lastDay != null ? fromDayNumber(allowance.lastDay) : null`.
-- [ ] **Make the day counting faster (optional).** `maxContinuousStay` copies the set and runs a 180-day scan for each day, and `buildPlan` can repeat that for up to 180 start days. Prefix sums over day numbers would make each window count instant.
-- [ ] **[src/components/TripRow/TripRow.tsx](src/components/TripRow/TripRow.tsx):**
-  - [ ] Use one value instead of both `over` and `result?.overstay`.
-  - [ ] Use `MAX_DAYS` instead of the hard-coded `"/ 90"`, and give the `80` warning threshold a name.
-  - [ ] Type the `error` prop as `ValidationErrors[string]` instead of repeating its shape.
-  - [ ] Remove `labelPlacement="inside"` from the entry picker; it has no label.
-- [ ] **Small things:**
+- [x] **Make the day counting faster.** `maxContinuousStay` now slides a running count along the window instead of rescanning 180 days for each day and copying the set: about 180 steps per call instead of about 32,000. Checked against the old version on 3,000 random cases.
+- [x] **[src/components/TripRow/TripRow.tsx](src/components/TripRow/TripRow.tsx):**
+  - [x] Use one value instead of both `over` and `result?.overstay`.
+  - [x] Use `MAX_DAYS` instead of the hard-coded `"/ 90"`, and give the `80` warning threshold a name.
+  - [x] Type the `error` prop as `ValidationErrors[string]` instead of repeating its shape.
+  - [x] Remove `labelPlacement="inside"` from the entry picker; it has no label.
+- [x] **Small things:**
   - [x] Stop running `validateTrips` on every render in `Calculator.tsx` (it's now inside the result's `useMemo`).
-  - [ ] Replace `min-h-[calc(100vh-0px)]` with `min-h-screen` in `App.tsx`.
-  - [ ] Resolve the conflict between `bg-slate-950` in `App.tsx` and `bg-background` on `body`.
-  - [ ] Remove the line breaks and indentation inside the `Alert` description string in `Calculator.tsx`.
-  - [ ] Remove the leading space in the `format` script in `package.json`.
+  - [x] Replace `min-h-[calc(100vh-0px)]` with `min-h-screen` in `App.tsx`.
+  - [x] Resolve the conflict between `bg-slate-950` in `App.tsx` and `bg-background` on `body`: the page background now lives on `body` only, so overscroll matches the page.
+  - [x] Remove the line breaks and indentation inside the `Alert` description string in `Calculator.tsx`.
+  - [x] Remove the leading space in the `format` script in `package.json`.
+
+  # General Changes
+  - [ ] Update date formatting from 03 March 2026 -> March 3rd 2026
+  - [ ] Constants in constants.ts are each only used in one place. remove constants file and move each constant to the file where it is used
+  - [ ]

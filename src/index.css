@@ -5,6 +5,7 @@
 
 @layer base {
   body {
-    @apply bg-background text-foreground antialiased;
+    /* The page background. Set here rather than on <main> so overscroll matches. */
+    @apply bg-slate-950 text-foreground antialiased;
   }
 }

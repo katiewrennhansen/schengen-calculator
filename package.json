@@ -14,7 +14,7 @@
     "test": "vitest --run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": " prettier --write .",
+    "format": "prettier --write .",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
   },

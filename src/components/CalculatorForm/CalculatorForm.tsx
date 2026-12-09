@@ -5,7 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { COLUMN_HEADERS, ROW_GRID } from "@/constants.ts";
-import { isBlank, validateTrips } from "@/utils/schengen.ts";
+import { createTrip, isBlank, validateTrips } from "@/utils/schengen.ts";
 import type {
   CalculationResult,
   TripInput,
@@ -56,15 +56,7 @@ export function CalculatorForm({
     setChecked(null);
     setNotice(null);
 
-    const nextTrip: TripInput = {
-      id: `trip-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      entry: "",
-      exit: "",
-    };
-    form.setValue("trips", [...formTrips, nextTrip], {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
+    form.setValue("trips", [...formTrips, createTrip()]);
   };
 
   const handleRemove = (id: string) => {
@@ -74,7 +66,6 @@ export function CalculatorForm({
     form.setValue(
       "trips",
       formTrips.filter((trip) => trip.id !== id),
-      { shouldDirty: true, shouldValidate: true },
     );
   };
 
