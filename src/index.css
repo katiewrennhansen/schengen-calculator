@@ -8,4 +8,12 @@
     /* The page background. Set here rather than on <main> so overscroll matches. */
     @apply bg-slate-950 text-foreground antialiased;
   }
+
+  /* Tailwind v4 gives buttons the default arrow cursor. Show a pointer on
+     everything clickable: buttons (including HeroUI's), and elements acting
+     as buttons. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }

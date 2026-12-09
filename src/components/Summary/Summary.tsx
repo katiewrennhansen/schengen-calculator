@@ -49,7 +49,7 @@ export function Summary({
     <section aria-live="polite" className="flex flex-col gap-4">
       <OverstayAlert trips={trips} />
 
-      <Card shadow="sm">
+      <Card shadow="sm" className="bg-default-100">
         <CardBody className="gap-5 p-5">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
