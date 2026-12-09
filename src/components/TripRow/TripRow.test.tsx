@@ -33,5 +33,8 @@ describe("TripRow", () => {
     expect(
       screen.getAllByLabelText(/date of exit, stay 1/i).length,
     ).toBeGreaterThan(0);
+    // Visible labels for small screens, where the column headers are hidden.
+    expect(screen.getByText("Date of entry")).toBeInTheDocument();
+    expect(screen.getByText("Date of exit")).toBeInTheDocument();
   });
 });

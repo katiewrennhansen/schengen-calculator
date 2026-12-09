@@ -117,7 +117,7 @@ export function CalculatorForm({
         <form onSubmit={handleCalculate} noValidate>
           <div
             className={clsx(
-              "hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid",
+              "hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid lg:p-3",
               ROW_GRID,
             )}
           >
@@ -153,7 +153,7 @@ export function CalculatorForm({
                     }}
                     transition={{ duration: 0.22, ease: "easeOut" }}
                     className={clsx(
-                      "border-default-200 grid grid-cols-1 gap-3 rounded-large border p-4 items-center overflow-hidden lg:gap-4 lg:border-0 lg:border-t lg:rounded-none lg:px-0 lg:py-3",
+                      "border-default-200 grid grid-cols-1 gap-3 rounded-large border p-4 items-center overflow-hidden lg:gap-4 lg:border-0 lg:border-t lg:rounded-none lg:p-3",
                       ROW_GRID,
                       tripResult?.overstay && "bg-danger-50/50",
                     )}

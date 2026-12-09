@@ -47,41 +47,59 @@ export function TripRow({
 
   return (
     <>
-      <Controller
-        name={`trips.${index}.entry`}
-        control={control}
-        render={({ field }) => (
-          <DatePicker
-            variant="bordered"
-            aria-label={`Date of entry, stay ${index + 1}`}
-            value={entryValue}
-            placeholderValue={previousValue}
-            onChange={(date) => {
-              field.onChange(date ? toIsoDate(date) : "");
-            }}
-            isInvalid={!!error?.entry}
-            errorMessage={error?.entry}
-          />
-        )}
-      />
-      <Controller
-        name={`trips.${index}.exit`}
-        control={control}
-        render={({ field }) => (
-          <DatePicker
-            variant="bordered"
-            aria-label={`Date of exit, stay ${index + 1}`}
-            minValue={entryValue ?? undefined}
-            value={exitValue}
-            placeholderValue={entryValue ?? previousValue}
-            onChange={(date) => {
-              field.onChange(date ? toIsoDate(date) : "");
-            }}
-            isInvalid={!!error?.exit}
-            errorMessage={error?.exit}
-          />
-        )}
-      />
+      <div className="flex flex-col gap-1">
+        {/* The header row labels the columns on large screens. Screen
+            readers get the picker's own aria-label instead. */}
+        <span
+          aria-hidden="true"
+          className="text-small text-default-500 lg:hidden"
+        >
+          Date of entry
+        </span>
+        <Controller
+          name={`trips.${index}.entry`}
+          control={control}
+          render={({ field }) => (
+            <DatePicker
+              variant="bordered"
+              aria-label={`Date of entry, stay ${index + 1}`}
+              value={entryValue}
+              placeholderValue={previousValue}
+              onChange={(date) => {
+                field.onChange(date ? toIsoDate(date) : "");
+              }}
+              isInvalid={!!error?.entry}
+              errorMessage={error?.entry}
+            />
+          )}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span
+          aria-hidden="true"
+          className="text-small text-default-500 lg:hidden"
+        >
+          Date of exit
+        </span>
+        <Controller
+          name={`trips.${index}.exit`}
+          control={control}
+          render={({ field }) => (
+            <DatePicker
+              variant="bordered"
+              aria-label={`Date of exit, stay ${index + 1}`}
+              minValue={entryValue ?? undefined}
+              value={exitValue}
+              placeholderValue={entryValue ?? previousValue}
+              onChange={(date) => {
+                field.onChange(date ? toIsoDate(date) : "");
+              }}
+              isInvalid={!!error?.exit}
+              errorMessage={error?.exit}
+            />
+          )}
+        />
+      </div>
 
       <Cell label="Days of stay">
         <span className="font-medium">

@@ -7,30 +7,14 @@ describe("Summary", () => {
   it("renders the allowance summary for the window", () => {
     render(
       <Summary
-        result={{
-          plan: {
-            windowStart: "2024-12-01",
-            windowEnd: "2025-05-29",
-            daysUsed: 25,
-            daysRemaining: 65,
-            nextEntry: "2025-01-16",
-            nextLastDay: "2025-02-10",
-            nextMaxDays: 25,
-          },
-          trips: [
-            {
-              id: "trip-1",
-              entry: "2024-12-01",
-              exit: "2024-12-10",
-              daysOfStay: 10,
-              daysInLast180: 10,
-              lastDayToStay: "2024-12-20",
-              maxStayDays: 10,
-              overstay: false,
-              excessDays: 0,
-              firstOverstayDate: null,
-            },
-          ],
+        plan={{
+          windowStart: "2024-12-01",
+          windowEnd: "2025-05-29",
+          daysUsed: 25,
+          daysRemaining: 65,
+          nextEntry: "2025-01-16",
+          nextLastDay: "2025-02-10",
+          nextMaxDays: 25,
         }}
         onWindowStartChange={vi.fn()}
       />,
