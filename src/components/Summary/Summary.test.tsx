@@ -16,6 +16,7 @@ describe("Summary", () => {
           nextLastDay: "2025-02-10",
           nextMaxDays: 25,
         }}
+        trips={[]}
         onWindowStartChange={vi.fn()}
       />,
     );
@@ -27,5 +28,9 @@ describe("Summary", () => {
     expect(
       screen.getByText(/window: december 1st 2024 to may 29th 2025/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /plan a stay/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/entry date/i).length).toBeGreaterThan(0);
   });
 });

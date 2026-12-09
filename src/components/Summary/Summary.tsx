@@ -5,19 +5,21 @@ import type {
   ZonedDateTime,
 } from "@internationalized/date";
 import clsx from "clsx";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import type { Plan } from "@/types.ts";
+import type { Plan, StayPlan, TripInput } from "@/types.ts";
 import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
-import { MAX_DAYS, MIN_YEAR } from "@/utils/schengen.ts";
+import { MAX_DAYS, MIN_YEAR, planStay } from "@/utils/schengen.ts";
 
 type SummaryProps = {
   plan: Plan;
+  /** The submitted stays, used to plan a new stay from an entry date. */
+  trips: TripInput[];
   onWindowStartChange: (iso: string) => void;
 };
 
-export function Summary({ plan, onWindowStartChange }: SummaryProps) {
+export function Summary({ plan, trips, onWindowStartChange }: SummaryProps) {
   const color =
     plan.daysRemaining === 0
       ? "danger"
@@ -55,6 +57,21 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
     }
   };
 
+  // "Plan a stay": empty until the user picks an entry date. A half-typed
+  // year gives no answer rather than a wrong one.
+  const [entry, setEntry] = useState<
+    CalendarDate | CalendarDateTime | ZonedDateTime | null
+  >(null);
+  const entryIso = entry && entry.year >= MIN_YEAR ? toIsoDate(entry) : null;
+  const stay = useMemo(
+    () => (entryIso ? planStay(trips, entryIso) : null),
+    [trips, entryIso],
+  );
+  const nextEntryValue = useMemo(
+    () => parseIsoDate(plan.nextEntry) ?? undefined,
+    [plan.nextEntry],
+  );
+
   return (
     <Card shadow="sm" className="bg-default-100">
       <CardBody className="gap-5 p-5">
@@ -75,6 +92,7 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
             className="sm:max-w-[200px]"
             value={draft}
             onChange={handleWindowStartChange}
+            labelPlacement="outside"
           />
         </div>
 
@@ -118,7 +136,61 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
             </div>
           </div>
         </div>
+
+        <section
+          aria-labelledby="plan-stay-heading"
+          className="flex flex-col gap-3 border-t border-default-200 pt-5 sm:flex-row sm:items-start sm:justify-between"
+        >
+          <div className="flex flex-col gap-1">
+            <h3 id="plan-stay-heading" className="text-medium font-semibold">
+              Plan a stay
+            </h3>
+            <p className="text-small text-default-600">
+              Pick an entry date to see how long you could stay.
+            </p>
+            <p aria-live="polite" className="text-medium">
+              {stay && <StayAnswer stay={stay} />}
+            </p>
+          </div>
+          <DatePicker
+            variant="bordered"
+            label="Entry date"
+            className="sm:max-w-[200px]"
+            value={entry}
+            placeholderValue={nextEntryValue}
+            onChange={setEntry}
+            labelPlacement="outside"
+          />
+        </section>
       </CardBody>
     </Card>
+  );
+}
+
+function StayAnswer({ stay }: { stay: StayPlan }) {
+  if (stay.kind === "inStay") {
+    return (
+      <>
+        You're already in the Schengen Area on that date, as part of a stay you
+        entered.
+      </>
+    );
+  }
+  if (stay.kind === "none") {
+    return (
+      <>
+        No days are available for a stay starting then.
+        {stay.earliestEntry &&
+          ` The earliest you could enter is ${formatDate(stay.earliestEntry)}.`}
+      </>
+    );
+  }
+  return (
+    <>
+      You could stay up to{" "}
+      <span className="font-semibold">{plural(stay.days, "day")}</span>, until{" "}
+      {formatDate(stay.lastDay)}.
+      {stay.beforeNextStay && " That's the day before your next stay starts."}
+    </>
   );
 }

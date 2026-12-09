@@ -74,7 +74,11 @@ export function Calculator() {
       </p>
 
       {result?.plan && (
-        <Summary plan={result.plan} onWindowStartChange={setWindowStart} />
+        <Summary
+          plan={result.plan}
+          trips={submittedTrips}
+          onWindowStartChange={setWindowStart}
+        />
       )}
 
       <Faq />

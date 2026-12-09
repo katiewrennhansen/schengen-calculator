@@ -15,6 +15,7 @@
 import type {
   CalculationResult,
   Plan,
+  StayPlan,
   TripInput,
   TripResult,
   ValidationErrors,
@@ -284,4 +285,83 @@ function buildPlan(allDays: ReadonlySet<number>, start: number): Plan {
     nextLastDay: fromDayNumber(nextEntry + allowance.days - 1),
     nextMaxDays: allowance.days,
   };
+}
+
+/* ------------------------------- planning -------------------------------- */
+
+/**
+ * How many days a new stay starting on `entry` could last, given every stay
+ * already entered, before and after it. It stops at the first day that
+ * would put the new stay over 90 days, push a later stay over the limit (one
+ * that is already over can't get worse), or run into a later stay.
+ */
+function stayLengthFrom(
+  allDays: ReadonlySet<number>,
+  entry: number,
+): { days: number; beforeNextStay: boolean } {
+  // Each added day raises the count of the 180 days that follow it, so only
+  // days from `entry` to the last added day + 179 can change.
+  const span = MAX_DAYS + WINDOW_DAYS;
+  const count = Array.from({ length: span }, (_, i) =>
+    countInWindow(allDays, entry + i),
+  );
+  const limit = count.map((c) => Math.max(MAX_DAYS, c));
+
+  let days = 0;
+  for (let added = entry; added < entry + MAX_DAYS; added++) {
+    if (allDays.has(added)) return { days, beforeNextStay: true };
+
+    let fits = count[added - entry] + 1 <= MAX_DAYS;
+    for (let d = added + 1; fits && d < added + WINDOW_DAYS; d++) {
+      if (allDays.has(d) && count[d - entry] + 1 > limit[d - entry]) {
+        fits = false;
+      }
+    }
+    if (!fits) break;
+
+    for (let d = added; d < added + WINDOW_DAYS; d++) count[d - entry]++;
+    days++;
+  }
+  return { days, beforeNextStay: false };
+}
+
+/** Plan a new stay entering on `entryIso`. Null for an invalid date. */
+export function planStay(
+  trips: TripInput[],
+  entryIso: string,
+): StayPlan | null {
+  const entry = toDayNumber(entryIso);
+  if (entry === null) return null;
+
+  const allDays = new Set<number>();
+  for (const t of trips) {
+    const from = toDayNumber(t.entry);
+    const to = toDayNumber(t.exit);
+    if (from === null || to === null) continue;
+    for (let d = from; d <= to; d++) allDays.add(d);
+  }
+
+  if (allDays.has(entry)) return { kind: "inStay" };
+
+  const stay = stayLengthFrom(allDays, entry);
+  if (stay.days > 0) {
+    return {
+      kind: "ok",
+      days: stay.days,
+      lastDay: fromDayNumber(entry + stay.days - 1),
+      beforeNextStay: stay.beforeNextStay,
+    };
+  }
+
+  // Nothing free that day: look for the first day a stay could start. Days
+  // drop out of the window over time, so within the span of the stays
+  // entered plus 180 days one is always found.
+  let lastDay = entry;
+  for (const d of allDays) if (d > lastDay) lastDay = d;
+  for (let d = entry + 1; d <= lastDay + WINDOW_DAYS; d++) {
+    if (!allDays.has(d) && stayLengthFrom(allDays, d).days > 0) {
+      return { kind: "none", earliestEntry: fromDayNumber(d) };
+    }
+  }
+  return { kind: "none", earliestEntry: null };
 }

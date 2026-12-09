@@ -1,8 +1,9 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   calculate,
   fromDayNumber,
+  planStay,
   previousDates,
   toDayNumber,
   validateTrips,
@@ -131,4 +132,62 @@ test("previousDates gives each row the last date set on the rows above it", () =
       t("d", "", ""),
     ]),
   ).toEqual(["", "2026-03-09", "2026-03-09", "2026-05-01"]);
+});
+
+describe("planStay", () => {
+  it("with no stays entered, a stay can last the full 90 days", () => {
+    expect(planStay([], "2026-06-01")).toEqual({
+      kind: "ok",
+      days: 90,
+      lastDay: "2026-08-29",
+      beforeNextStay: false,
+    });
+  });
+
+  it("counts the days already used before the entry date", () => {
+    // Jan 1 to Mar 1 2026 is 60 days, so 30 are left.
+    expect(
+      planStay([t("a", "2026-01-01", "2026-03-01")], "2026-03-10"),
+    ).toEqual({
+      kind: "ok",
+      days: 30,
+      lastDay: "2026-04-08",
+      beforeNextStay: false,
+    });
+  });
+
+  it("stops the day before the next stay you entered", () => {
+    expect(
+      planStay([t("a", "2026-05-01", "2026-05-10")], "2026-04-20"),
+    ).toEqual({
+      kind: "ok",
+      days: 11,
+      lastDay: "2026-04-30",
+      beforeNextStay: true,
+    });
+  });
+
+  it("won't push a later stay over the limit, and finds the earliest entry instead", () => {
+    // 60 + 30 days: the window ending May 19 is already at exactly 90, so any
+    // day added before then breaks it. After May 19 a new day only fits once
+    // Jan 1 has left the window, on Jun 30.
+    const trips = [
+      t("a", "2026-01-01", "2026-03-01"),
+      t("b", "2026-04-20", "2026-05-19"),
+    ];
+    expect(planStay(trips, "2026-03-05")).toEqual({
+      kind: "none",
+      earliestEntry: "2026-06-30",
+    });
+  });
+
+  it("says when the date is already part of a stay", () => {
+    expect(
+      planStay([t("a", "2026-01-01", "2026-03-01")], "2026-02-01"),
+    ).toEqual({ kind: "inStay" });
+  });
+
+  it("returns null for an invalid date", () => {
+    expect(planStay([], "2026-02-31")).toBeNull();
+  });
 });
