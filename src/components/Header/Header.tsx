@@ -4,14 +4,21 @@ import { IoIosAirplane } from "react-icons/io";
 
 export function Header() {
   const scrollToCalculator = () => {
+    const reduceMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     document.getElementById("calculator")?.scrollIntoView({
-      behavior: "smooth",
+      behavior: reduceMotion ? "auto" : "smooth",
       block: "start",
     });
+    // Move keyboard and screen reader focus too, not just the scroll position.
+    document
+      .getElementById("calculator-heading")
+      ?.focus({ preventScroll: true });
   };
 
   return (
-    <header className="relative isolate flex min-h-screen w-full items-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(37,99,235,0.38),_rgba(2,6,23,0.95)_35%,_rgba(2,6,23,1)_100%)] px-4 py-10 text-white sm:px-6 lg:px-8">
+    <div className="relative isolate flex min-h-screen w-full items-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(37,99,235,0.38),_rgba(2,6,23,0.95)_35%,_rgba(2,6,23,1)_100%)] px-4 py-10 text-white sm:px-6 lg:px-8">
       <div
         className="absolute inset-0 bg-[linear-gradient(135deg,_rgba(15,23,42,0.72),_rgba(2,6,23,0.9))]"
         aria-hidden="true"
@@ -80,6 +87,6 @@ export function Header() {
           </div>
         </div>
       </div>
-    </header>
+    </div>
   );
 }

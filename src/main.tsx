@@ -8,7 +8,8 @@ import App from "./App.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <HeroUIProvider>
+    {/* Honour the OS "reduce motion" setting in every animation. */}
+    <HeroUIProvider reducedMotion="user">
       <App />
     </HeroUIProvider>
   </StrictMode>,

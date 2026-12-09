@@ -78,7 +78,7 @@ export function Faq() {
             </AccordionItem>
           ))}
         </Accordion>
-        <p className="text-small text-default-500">
+        <p className="text-small text-default-600">
           For the official rules, see the European Commission's{" "}
           <Link
             href="https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/eu-visa-policy_en"
@@ -87,6 +87,7 @@ export function Faq() {
             size="sm"
           >
             EU visa policy
+            <span className="sr-only"> (opens in a new tab)</span>
           </Link>{" "}
           page.
         </p>

@@ -27,8 +27,10 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
   // Full class names so Tailwind can detect them (no dynamic `text-${color}`).
   const remainingText = {
     danger: "text-danger",
-    warning: "text-warning",
-    success: "text-success",
+    // -700 shades: the default warning and success colours are too light to
+    // read against the card (under 3:1 contrast).
+    warning: "text-warning-700",
+    success: "text-success-700",
   }[color];
 
   // The picker shows what's being typed (a half-typed year like 202 included),
@@ -60,7 +62,7 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
         <div className="flex flex-col justify-between gap-3 sm:flex-row">
           <div>
             <h2 className="text-large font-semibold">Your allowance</h2>
-            <p className="text-small text-default-500">
+            <p className="text-small text-default-600">
               Window: {formatDate(plan.windowStart)} to{" "}
               {formatDate(plan.windowEnd)}
             </p>
@@ -69,6 +71,8 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
             variant="bordered"
             label="Window starts on"
             description="Defaults to your first entry date"
+            // HeroUI's default description grey is too light on this card.
+            classNames={{ description: "text-default-600" }}
             className="sm:max-w-[200px]"
             value={draft}
             onChange={handleWindowStartChange}
@@ -77,6 +81,7 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
 
         <Progress
           aria-label="Days used in this 180-day window"
+          valueLabel={`${plan.daysUsed} of ${MAX_DAYS} days`}
           value={Math.min(plan.daysUsed, MAX_DAYS)}
           maxValue={MAX_DAYS}
           color={color}
@@ -86,28 +91,28 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <div className="text-small text-default-500">Days used</div>
+            <div className="text-small text-default-600">Days used</div>
             <div className="text-3xl font-semibold">
               {plan.daysUsed}
-              <span className="text-medium font-normal text-default-400">
+              <span className="text-medium font-normal text-default-600">
                 {" "}
                 / {MAX_DAYS}
               </span>
             </div>
           </div>
           <div>
-            <div className="text-small text-default-500">Days remaining</div>
+            <div className="text-small text-default-600">Days remaining</div>
             <div className={clsx("text-3xl font-semibold", remainingText)}>
               {plan.daysRemaining}
             </div>
           </div>
           <div>
-            <div className="text-small text-default-500">
+            <div className="text-small text-default-600">
               Next stay you can start
             </div>
             <div className="font-medium">
               {formatDate(plan.nextEntry)}
-              <span className="block text-small font-normal text-default-500">
+              <span className="block text-small font-normal text-default-600">
                 until {formatDate(plan.nextLastDay)} (
                 {plural(plan.nextMaxDays, "day")})
               </span>

@@ -2,16 +2,17 @@ import { PlusIcon } from "@heroicons/react/24/outline";
 import { Button, Card, CardBody } from "@heroui/react";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { TripRow } from "@/components/TripRow/TripRow.tsx";
 import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
+import { TripRow } from "@/components/TripRow/TripRow.tsx";
 import type {
   CalculationResult,
   TripInput,
   ValidationErrors,
 } from "@/types.ts";
+import { plural } from "@/utils/format.ts";
 import {
   createTrip,
   isBlank,
@@ -53,6 +54,11 @@ export function CalculatorForm({
     dates: Map<string, string>;
   } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Read out by screen readers (polite live region), e.g. "Stay 2 removed."
+  const [status, setStatus] = useState("");
+  // The row added last, so its entry date gets focus when it appears.
+  const [focusTripId, setFocusTripId] = useState<string | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
 
   const resultById = useMemo(
     () => new Map(result?.trips.map((r) => [r.id, r])),
@@ -76,25 +82,42 @@ export function CalculatorForm({
     setChecked(null);
     setNotice(null);
 
-    form.setValue("trips", [...formTrips, createTrip()]);
+    const trip = createTrip();
+    setFocusTripId(trip.id);
+    form.setValue("trips", [...formTrips, trip]);
   };
 
   const handleRemove = (id: string) => {
     setChecked(null);
     setNotice(null);
 
+    const index = formTrips.findIndex((trip) => trip.id === id);
     form.setValue(
       "trips",
       formTrips.filter((trip) => trip.id !== id),
     );
+    // The removed row's button is gone: keep focus somewhere sensible.
+    setStatus(`Stay ${index + 1} removed.`);
+    addButtonRef.current?.focus();
   };
 
   const handleCalculate = form.handleSubmit(() => {
+    const errors = validateTrips(formTrips);
     setChecked({
-      errors: validateTrips(formTrips),
+      errors,
       dates: new Map(formTrips.map((t) => [t.id, `${t.entry}|${t.exit}`])),
     });
     setNotice(null);
+
+    const errorCount = Object.values(errors).reduce(
+      (n, e) => n + Object.keys(e).length,
+      0,
+    );
+    setStatus(
+      errorCount > 0
+        ? `${plural(errorCount, "date")} ${errorCount === 1 ? "needs" : "need"} fixing. Check the highlighted fields.`
+        : "",
+    );
 
     const filled = formTrips.filter((t) => !isBlank(t));
     if (filled.length === 0) {
@@ -108,23 +131,30 @@ export function CalculatorForm({
   return (
     <Card shadow="sm" className="bg-default-100">
       <CardBody className="p-4 sm:p-5 flex flex-col gap-4">
-        <h2 id="faq-heading" className="text-large font-semibold">
+        {/* tabIndex -1: the header's "Calculate now" button moves focus here. */}
+        <h2
+          id="calculator-heading"
+          tabIndex={-1}
+          className="text-large font-semibold outline-none"
+        >
           Calculate Stays
         </h2>
 
         {result?.trips && <OverstayAlert trips={result.trips} />}
 
         <form onSubmit={handleCalculate} noValidate>
+          {/* Visual column headers only: every field and value in a row
+              carries its own accessible label. */}
           <div
+            aria-hidden="true"
             className={clsx(
-              "hidden gap-4 mb-4 px-2 text-small font-medium text-default-500 lg:grid lg:p-3",
+              "hidden gap-4 mb-4 px-2 text-small font-medium text-default-600 lg:grid lg:p-3",
               ROW_GRID,
             )}
           >
             {COLUMN_HEADERS.map((h) => (
               <span key={h}>{h}</span>
             ))}
-            <span className="sr-only">Remove</span>
           </div>
 
           <ul className="flex flex-col gap-4 lg:gap-0">
@@ -162,6 +192,7 @@ export function CalculatorForm({
                       index={i}
                       trip={trip}
                       previousDate={datesAbove[i]}
+                      autoFocus={trip.id === focusTripId}
                       error={errorFor(trip)}
                       result={tripResult}
                       control={form.control}
@@ -174,13 +205,17 @@ export function CalculatorForm({
           </ul>
 
           {notice && (
-            <p role="alert" className="text-tiny text-danger pb-2">
+            <p role="alert" className="text-tiny text-danger-600 pb-2">
               {notice}
             </p>
           )}
+          <p role="status" className="sr-only">
+            {status}
+          </p>
 
           <div className="flex flex-wrap items-center justify-between gap-3 lg:border-t border-default-200 pt-4">
             <Button
+              ref={addButtonRef}
               type="button"
               variant="bordered"
               color="primary"

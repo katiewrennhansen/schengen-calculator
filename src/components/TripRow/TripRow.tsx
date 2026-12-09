@@ -9,6 +9,9 @@ import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { MAX_DAYS } from "@/utils/schengen.ts";
 
+/** HeroUI's default error red is under 4.5:1 contrast at this small size. */
+const ERROR_CONTRAST = { errorMessage: "text-danger-600" };
+
 /** From this many days in the window, the count is shown as a warning. */
 const NEAR_LIMIT_DAYS = 80;
 
@@ -17,6 +20,8 @@ type TripRowProps = {
   trip: TripInput;
   /** The last date set on the rows above, so empty calendars open near it. */
   previousDate?: string;
+  /** Focus the entry date when the row appears (a stay that was just added). */
+  autoFocus?: boolean;
   error?: ValidationErrors[string];
   result?: TripResult;
   control: Control<{ trips: TripInput[] }>;
@@ -27,6 +32,7 @@ export function TripRow({
   index,
   trip,
   previousDate,
+  autoFocus = false,
   error,
   result,
   control,
@@ -52,7 +58,7 @@ export function TripRow({
             readers get the picker's own aria-label instead. */}
         <span
           aria-hidden="true"
-          className="text-small text-default-500 lg:hidden"
+          className="text-small text-default-600 lg:hidden"
         >
           Date of entry
         </span>
@@ -63,6 +69,7 @@ export function TripRow({
             <DatePicker
               variant="bordered"
               aria-label={`Date of entry, stay ${index + 1}`}
+              autoFocus={autoFocus}
               value={entryValue}
               placeholderValue={previousValue}
               onChange={(date) => {
@@ -70,6 +77,7 @@ export function TripRow({
               }}
               isInvalid={!!error?.entry}
               errorMessage={error?.entry}
+              classNames={ERROR_CONTRAST}
             />
           )}
         />
@@ -77,7 +85,7 @@ export function TripRow({
       <div className="flex flex-col gap-1">
         <span
           aria-hidden="true"
-          className="text-small text-default-500 lg:hidden"
+          className="text-small text-default-600 lg:hidden"
         >
           Date of exit
         </span>
@@ -96,6 +104,7 @@ export function TripRow({
               }}
               isInvalid={!!error?.exit}
               errorMessage={error?.exit}
+              classNames={ERROR_CONTRAST}
             />
           )}
         />
@@ -125,13 +134,13 @@ export function TripRow({
                 ? formatDate(result.lastDayToStay)
                 : "No days available"}
             </span>
-            <span className="text-tiny text-default-500">
+            <span className="text-tiny text-default-600">
               {result.lastDayToStay
                 ? `${plural(result.maxStayDays, "day")} max on this entry`
                 : "Allowance used up on entry"}
             </span>
             {result.overstay && (
-              <span className="mt-1 text-tiny font-medium text-danger">
+              <span className="mt-1 text-tiny font-medium text-danger-600">
                 Over the limit by {plural(result.excessDays, "day")} from{" "}
                 {formatDate(result.firstOverstayDate)}
               </span>

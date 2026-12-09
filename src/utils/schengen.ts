@@ -149,7 +149,7 @@ function toValidDay(iso: string): number | null {
 
 export function validateTrips(trips: TripInput[]): ValidationErrors {
   const errors: ValidationErrors = {};
-  const set = (id: string, field: "entry" | "exit", msg: string) => {
+  const setErrors = (id: string, field: "entry" | "exit", msg: string) => {
     errors[id] = { ...errors[id], [field]: errors[id]?.[field] ?? msg };
   };
 
@@ -160,12 +160,12 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
     const entry = toValidDay(t.entry);
     const exit = toValidDay(t.exit);
 
-    if (entry === null) set(t.id, "entry", "Enter a valid entry date");
-    if (exit === null) set(t.id, "exit", "Enter a valid exit date");
+    if (entry === null) setErrors(t.id, "entry", "Enter a valid entry date");
+    if (exit === null) setErrors(t.id, "exit", "Enter a valid exit date");
     if (entry === null || exit === null) continue;
 
     if (exit < entry) {
-      set(t.id, "exit", "Exit can't be before entry");
+      setErrors(t.id, "exit", "Exit can't be before entry");
       continue;
     }
     parsed.push({ id: t.id, entry, exit });
@@ -184,8 +184,8 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
       const b = sorted[j];
       if (b.entry > a.exit) break;
       if (b.entry === a.exit) continue;
-      set(a.id, "exit", "Overlaps another stay");
-      set(b.id, "entry", "Overlaps another stay");
+      setErrors(a.id, "exit", "Overlaps another stay");
+      setErrors(b.id, "entry", "Overlaps another stay");
     }
   }
 

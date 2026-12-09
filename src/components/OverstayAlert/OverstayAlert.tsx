@@ -26,7 +26,7 @@ export function OverstayAlert({ trips }: OverstayAlertProps) {
       color="danger"
       variant="faded"
       title={`Overstay on ${plural(overstays.length, "stay")}`}
-      description="At least one stay goes over 90 days within a 180-day period. See the stays marked in red."
+      description="At least one stay goes over 90 days within a 180-day period. Look for “Over the limit” on the stays below."
     />
   );
 }

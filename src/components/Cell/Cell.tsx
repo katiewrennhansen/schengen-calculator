@@ -8,7 +8,9 @@ type CellProps = {
 export function Cell({ label, children }: CellProps) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-small text-default-500 lg:hidden">{label}</span>
+      {/* Hidden visually on large screens, where the column headers show
+          instead, but still read out with the value. */}
+      <span className="text-small text-default-600 lg:sr-only">{label}</span>
       <div className="text-right lg:text-left">{children}</div>
     </div>
   );
