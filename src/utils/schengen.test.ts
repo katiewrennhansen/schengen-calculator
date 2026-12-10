@@ -68,7 +68,9 @@ test("validation: bad order, overlap, missing dates; blank rows ignored", () => 
     t("e", "", ""),
   ]);
   expect(Boolean(e.a.exit)).toBe(true);
-  expect(Boolean(e.b.exit && e.c.entry)).toBe(true);
+  // c overlaps b, which is above it: only c is in error.
+  expect(e.b).toBeUndefined();
+  expect(e.c).toEqual({ entry: "Overlaps another stay" });
   expect(Boolean(e.d.exit)).toBe(true);
   expect(e.e).toBeUndefined();
 });
@@ -84,10 +86,35 @@ test("results are returned in chronological order", () => {
   expect(r.trips.map((x) => x.id)).toEqual(["early", "late"]);
 });
 
-test("overlap check gives the same answer whatever order stays are entered in", () => {
+test("an overlap is blamed on the stay lower in the list, the one added later", () => {
+  // The screenshot case: Dec 9-10 was there first, then Dec 1-31 was added.
+  const first = t("first", "2026-12-09", "2026-12-10");
+  const added = t("added", "2026-12-01", "2026-12-31");
+  // Dec 1-31 covers the other stay completely, so its exit is flagged.
+  expect(validateTrips([first, added])).toEqual({
+    added: { exit: "Overlaps another stay" },
+  });
+  // The other way round, the stay added later starts inside the first one.
+  expect(validateTrips([added, first])).toEqual({
+    first: { entry: "Overlaps another stay" },
+  });
+});
+
+test("a stay that only overlaps a stay with an error is fine", () => {
+  const a = t("a", "2026-01-01", "2026-01-10");
+  const b = t("b", "2026-01-05", "2026-01-20"); // overlaps a
+  const c = t("c", "2026-01-15", "2026-01-25"); // overlaps only b
+  expect(validateTrips([a, b, c])).toEqual({
+    b: { entry: "Overlaps another stay" },
+  });
+});
+
+test("one-day stays: a shared changeover day is fine, a day inside a stay isn't", () => {
   const long = t("long", "2025-01-05", "2025-01-10");
-  const oneDay = t("oneDay", "2025-01-05", "2025-01-05");
-  expect(validateTrips([long, oneDay])).toEqual(validateTrips([oneDay, long]));
+  expect(validateTrips([long, t("x", "2025-01-10", "2025-01-10")])).toEqual({});
+  expect(validateTrips([long, t("x", "2025-01-07", "2025-01-07")])).toEqual({
+    x: { entry: "Overlaps another stay" },
+  });
 });
 
 const twoTrips = [
@@ -188,5 +215,18 @@ describe("planStay", () => {
 
   it("returns null for an invalid date", () => {
     expect(planStay([], "2026-02-31")).toBeNull();
+  });
+});
+
+test("a settled stay keeps its place even when an edited stay above it overlaps", () => {
+  const edited = t("edited", "2026-12-01", "2026-12-31"); // top row, just edited
+  const settled = t("settled", "2026-12-09", "2026-12-10"); // calculated before
+  // Without settled info the higher row wins...
+  expect(validateTrips([edited, settled])).toEqual({
+    settled: { entry: "Overlaps another stay" },
+  });
+  // ...but a settled stay is treated as there first.
+  expect(validateTrips([edited, settled], (x) => x.id === "settled")).toEqual({
+    edited: { exit: "Overlaps another stay" },
   });
 });

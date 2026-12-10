@@ -114,13 +114,36 @@ const toValidDay = (iso: string): number | null => {
   return day !== null && day >= MIN_DAY ? day : null;
 };
 
-export const validateTrips = (trips: TripInput[]): ValidationErrors => {
+type Span = { entry: number; exit: number };
+
+/** Whether two stays share more than a single changeover day. */
+const overlaps = (a: Span, b: Span): boolean => {
+  const [first, second] =
+    (a.entry - b.entry || a.exit - b.exit) <= 0 ? [a, b] : [b, a];
+  return second.entry < first.exit;
+};
+
+/**
+ * Checks every filled-in stay. When two stays overlap, only one is in error:
+ * the stay that was there first keeps its place. Stays for which `isSettled`
+ * is true (e.g. calculated before and not edited since) count as there
+ * first; otherwise the stay higher in the list does.
+ */
+export const validateTrips = (
+  trips: TripInput[],
+  isSettled: (trip: TripInput) => boolean = () => false,
+): ValidationErrors => {
   const errors: ValidationErrors = {};
   const setErrors = (id: string, field: "entry" | "exit", msg: string) => {
     errors[id] = { ...errors[id], [field]: errors[id]?.[field] ?? msg };
   };
 
-  const parsed: { id: string; entry: number; exit: number }[] = [];
+  const parsed: {
+    id: string;
+    entry: number;
+    exit: number;
+    settled: boolean;
+  }[] = [];
 
   for (const t of trips) {
     if (isBlank(t)) continue;
@@ -135,25 +158,33 @@ export const validateTrips = (trips: TripInput[]): ValidationErrors => {
       setErrors(t.id, "exit", "Exit can't be before entry");
       continue;
     }
-    parsed.push({ id: t.id, entry, exit });
+    parsed.push({ id: t.id, entry, exit, settled: isSettled(t) });
   }
 
-  // Overlap check. Sharing exactly one day (exit == next entry) is allowed:
-  // that day is only counted once.
-  // Tie-break on exit so stays with the same entry date get the same answer
-  // whatever order they were entered in.
-  const sorted = [...parsed].sort(
-    (a, b) => a.entry - b.entry || a.exit - b.exit,
-  );
-  for (let i = 0; i < sorted.length; i++) {
-    for (let j = i + 1; j < sorted.length; j++) {
-      const a = sorted[i];
-      const b = sorted[j];
-      if (b.entry > a.exit) break;
-      if (b.entry === a.exit) continue;
-      setErrors(a.id, "exit", "Overlaps another stay");
-      setErrors(b.id, "entry", "Overlaps another stay");
+  // Overlap check: settled stays first, then the rest, each in list order. A
+  // stay that overlaps one checked before it is the one in error, so a stay
+  // added or edited later can't knock out one already there.
+  // Sharing exactly one day (exit == next entry) is allowed: that day is only
+  // counted once.
+  const kept: typeof parsed = [];
+  const order = [
+    ...parsed.filter((p) => p.settled),
+    ...parsed.filter((p) => !p.settled),
+  ];
+  for (const stay of order) {
+    const clash = kept.find((k) => overlaps(k, stay));
+    if (!clash) {
+      kept.push(stay);
+      continue;
     }
+    // Flag the date that falls inside the other stay; for a stay that
+    // covers the other one completely, that's its exit.
+    const startsInside = stay.entry >= clash.entry && stay.entry <= clash.exit;
+    setErrors(
+      stay.id,
+      startsInside ? "entry" : "exit",
+      "Overlaps another stay",
+    );
   }
 
   return errors;

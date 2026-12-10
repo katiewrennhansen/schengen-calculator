@@ -8,10 +8,16 @@ import { MAX_DAYS } from "@/utils/schengen.ts";
 
 type SummaryProps = {
   plan: Plan;
+  /** Stays left out of the numbers because they have errors. */
+  excludedCount?: number;
   onWindowStartChange: (iso: string) => void;
 };
 
-export function Summary({ plan, onWindowStartChange }: SummaryProps) {
+export function Summary({
+  plan,
+  excludedCount = 0,
+  onWindowStartChange,
+}: SummaryProps) {
   const color =
     plan.daysRemaining === 0
       ? "danger"
@@ -36,6 +42,13 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
               Window: {formatDate(plan.windowStart)} to{" "}
               {formatDate(plan.windowEnd)}
             </p>
+            {excludedCount > 0 && (
+              <p className="mt-1 text-small font-medium text-warning">
+                Not counting {plural(excludedCount, "stay")} with errors. Fix{" "}
+                {excludedCount === 1 ? "it" : "them"} and calculate again to
+                include {excludedCount === 1 ? "it" : "them"}.
+              </p>
+            )}
           </div>
           <IsoDatePicker
             variant="bordered"
