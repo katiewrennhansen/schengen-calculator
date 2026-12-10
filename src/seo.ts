@@ -6,7 +6,7 @@
 import { FAQS } from "./content/faqs.ts";
 
 /** The live address. Change it here when the site moves to its own domain. */
-export const SITE_URL = "https://schengen-calculator-gray.vercel.app";
+export const SITE_URL = "https://www.schengenvisacalc.com";
 
 export const TITLE = "Schengen Calculator – 90/180 Day Rule Stay Calculator";
 
