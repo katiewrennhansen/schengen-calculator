@@ -12,6 +12,8 @@
  * that time zones and daylight-saving changes can never shift a result.
  */
 
+import { format } from "date-fns";
+
 import type {
   CalculationResult,
   Plan,
@@ -30,50 +32,43 @@ export const WINDOW_DAYS = 180;
 export const MIN_YEAR = 1000;
 
 const MS_PER_DAY = 86_400_000;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Years 0 to 99 are rejected: Date.UTC and new Date(y, m, d) read them as
+// 1900 to 1999, so they can't be handled safely.
+const YEAR_100 = Date.UTC(100, 0, 1) / MS_PER_DAY;
 
 /* ----------------------------- date helpers ----------------------------- */
 
-/** "YYYY-MM-DD" -> day number, or null if empty / not a real calendar date. */
-export function toDayNumber(iso: string): number | null {
-  if (!ISO_DATE.test(iso)) return null;
-  const [y, m, d] = iso.split("-").map(Number);
-  const ms = Date.UTC(y, m - 1, d);
-  const date = new Date(ms);
-  // Reject things like 2025-02-31 which Date.UTC silently rolls over.
-  if (
-    date.getUTCFullYear() !== y ||
-    date.getUTCMonth() !== m - 1 ||
-    date.getUTCDate() !== d
-  ) {
-    return null;
-  }
-  return ms / MS_PER_DAY;
-}
+/**
+ * "YYYY-MM-DD" -> day number, or null if empty / not a real calendar date.
+ * Date-only ISO strings parse as UTC midnight. The round trip rejects
+ * anything Date.parse accepts loosely: rolled-over dates like 2025-02-31
+ * (read as March 3rd), other formats, and strings read as local time.
+ */
+export const toDayNumber = (iso: string): number | null => {
+  const day = Date.parse(iso) / MS_PER_DAY;
+  return Number.isInteger(day) && day >= YEAR_100 && fromDayNumber(day) === iso
+    ? day
+    : null;
+};
 
 /** Day number -> "YYYY-MM-DD". */
-export function fromDayNumber(day: number): string {
+export const fromDayNumber = (day: number): string => {
   return new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
-}
-
-/** Today's date in the user's local time zone, as "YYYY-MM-DD". */
-export function todayIso(): string {
-  const now = new Date();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${mm}-${dd}`;
-}
+};
 
 /* ------------------------------- core maths ------------------------------ */
 
 /** Number of Schengen days inside the 180-day window ending on `day`. */
-export function countInWindow(days: ReadonlySet<number>, day: number): number {
+export const countInWindow = (
+  days: ReadonlySet<number>,
+  day: number,
+): number => {
   let count = 0;
   for (let d = day - (WINDOW_DAYS - 1); d <= day; d++) {
     if (days.has(d)) count++;
   }
   return count;
-}
+};
 
 /**
  * Starting a continuous stay on `entry`, how long can you stay before any
@@ -83,71 +78,42 @@ export function countInWindow(days: ReadonlySet<number>, day: number): number {
  * Returns the last permitted day (null when not even the entry day is allowed)
  * and the number of permitted days.
  */
-export function maxContinuousStay(
+export const maxContinuousStay = (
   priorDays: ReadonlySet<number>,
   entry: number,
-): { lastDay: number | null; days: number } {
-  // Present on day d: a prior day before `entry`, or any day of the new stay.
-  const present = (d: number) => d >= entry || priorDays.has(d);
-
-  // Slide the 180-day window forward one day at a time, keeping a running
-  // count: the new day enters it and the day 180 days back leaves it.
-  // Start with the window ending the day before `entry`.
-  let count = 0;
-  for (let d = entry - WINDOW_DAYS; d < entry; d++) if (present(d)) count++;
-
-  let last = entry - 1;
-  // A continuous stay can never exceed 90 days, so 180 iterations is a safe cap.
-  for (let d = entry; d < entry + WINDOW_DAYS; d++) {
-    count += 1 - (present(d - WINDOW_DAYS) ? 1 : 0);
-    if (count > MAX_DAYS) break;
-    last = d;
+): { lastDay: number | null; days: number } => {
+  // On day n of the stay, the window holds the prior days still inside it
+  // plus the n days of this stay. Each day at most one prior day leaves and
+  // exactly one stay day joins, so the total never falls: the first day over
+  // 90 ends the stay. Days in `priorDays` on or after `entry` are ignored.
+  let days = 0;
+  while (days < MAX_DAYS) {
+    let prior = 0;
+    for (let d = entry + days - WINDOW_DAYS + 1; d < entry; d++) {
+      if (priorDays.has(d)) prior++;
+    }
+    if (prior + days + 1 > MAX_DAYS) break;
+    days++;
   }
-  const length = last - entry + 1;
-  return length > 0
-    ? { lastDay: last, days: length }
+  return days > 0
+    ? { lastDay: entry + days - 1, days }
     : { lastDay: null, days: 0 };
-}
-
-let tripId = 0;
-
-export function createTrip(patch: Partial<TripInput> = {}): TripInput {
-  return {
-    id: `trip-${tripId++}`,
-    entry: "",
-    exit: "",
-    ...patch,
-  };
-}
+};
 
 /* ------------------------------- validation ------------------------------ */
 
 /** A row with neither date filled in is treated as blank and ignored. */
 export const isBlank = (t: TripInput) => !t.entry && !t.exit;
 
-/**
- * For each row, the last date filled in on the rows above it (a row's exit
- * if set, otherwise its entry), or "" if there is none. Used so an empty
- * date picker opens its calendar near the dates already entered.
- */
-export function previousDates(trips: TripInput[]): string[] {
-  let last = "";
-  return trips.map((t) => {
-    const before = last;
-    last = t.exit || t.entry || last;
-    return before;
-  });
-}
-
 const MIN_DAY = Date.UTC(MIN_YEAR, 0, 1) / MS_PER_DAY;
 
 /** Like toDayNumber, but also rejects half-typed years (see MIN_YEAR). */
-function toValidDay(iso: string): number | null {
+const toValidDay = (iso: string): number | null => {
   const day = toDayNumber(iso);
   return day !== null && day >= MIN_DAY ? day : null;
-}
+};
 
-export function validateTrips(trips: TripInput[]): ValidationErrors {
+export const validateTrips = (trips: TripInput[]): ValidationErrors => {
   const errors: ValidationErrors = {};
   const setErrors = (id: string, field: "entry" | "exit", msg: string) => {
     errors[id] = { ...errors[id], [field]: errors[id]?.[field] ?? msg };
@@ -190,7 +156,7 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
   }
 
   return errors;
-}
+};
 
 /* ------------------------------ calculation ------------------------------ */
 
@@ -198,12 +164,12 @@ export function validateTrips(trips: TripInput[]): ValidationErrors {
  * Calculate results for a list of VALID trips (run validateTrips first).
  * Blank rows are skipped. Results come back in chronological order.
  */
-export function calculate(
+export const calculateDays = (
   trips: TripInput[],
   /** First day of the summary's 180-day window. Defaults to the first entry date. */
   windowStart: string | null = null,
-): CalculationResult {
-  const valid = trips
+): CalculationResult => {
+  const validTrips = trips
     .filter((t) => !isBlank(t))
     .map((t) => ({
       id: t.id,
@@ -214,9 +180,10 @@ export function calculate(
 
   // Every day spent in Schengen. Re-entering on the same day you left only counts once.
   const allDays = new Set<number>();
-  for (const t of valid) for (let d = t.entry; d <= t.exit; d++) allDays.add(d);
+  for (const t of validTrips)
+    for (let d = t.entry; d <= t.exit; d++) allDays.add(d);
 
-  const results: TripResult[] = valid.map((t) => {
+  const results: TripResult[] = validTrips.map((t) => {
     let worst = 0;
     let firstOver: number | null = null;
     for (let d = t.entry; d <= t.exit; d++) {
@@ -244,17 +211,17 @@ export function calculate(
 
   const start =
     (windowStart === null ? null : toDayNumber(windowStart)) ??
-    valid[0]?.entry ??
-    (toDayNumber(todayIso()) as number);
+    validTrips[0]?.entry ??
+    (toDayNumber(format(new Date(), "yyyy-MM-dd")) as number);
 
   return { trips: results, plan: buildPlan(allDays, start) };
-}
+};
 
 /**
  * Summary for the 180-day window starting on `start` (a day number), counted
  * forward: days used inside it, days left, and the next stay you could take.
  */
-function buildPlan(allDays: ReadonlySet<number>, start: number): Plan {
+const buildPlan = (allDays: ReadonlySet<number>, start: number): Plan => {
   const end = start + WINDOW_DAYS - 1;
   const used = countInWindow(allDays, end);
 
@@ -284,4 +251,4 @@ function buildPlan(allDays: ReadonlySet<number>, start: number): Plan {
     nextLastDay: fromDayNumber(nextEntry + allowance.days - 1),
     nextMaxDays: allowance.days,
   };
-}
+};

@@ -13,12 +13,8 @@ import type {
   ValidationErrors,
 } from "@/types.ts";
 import { plural } from "@/utils/format.ts";
-import {
-  createTrip,
-  isBlank,
-  previousDates,
-  validateTrips,
-} from "@/utils/schengen.ts";
+import { isBlank, validateTrips } from "@/utils/schengen.ts";
+import { createTrip, previousDates } from "@/utils/trips.ts";
 
 /** Column layout shared by the header row and every stay row. */
 const ROW_GRID =

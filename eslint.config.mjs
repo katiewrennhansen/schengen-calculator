@@ -21,4 +21,10 @@ export default tseslint.config(
       "sort-imports": "off",
     },
   },
+  {
+    // Util functions are arrow function expressions (see AGENTS.md).
+    files: ["src/utils/**/*.ts", "src/test/testUtils.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: { "func-style": ["error", "expression"] },
+  },
 );

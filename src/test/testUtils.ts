@@ -1,8 +1,8 @@
 import type { TripResult } from "@/types.ts";
 
-export function createTestTrip(
+export const createTestTrip = (
   overrides: Partial<TripResult> = {},
-): TripResult {
+): TripResult => {
   return {
     id: "trip-1",
     entry: "",
@@ -16,4 +16,4 @@ export function createTestTrip(
     firstOverstayDate: null,
     ...overrides,
   };
-}
+};
