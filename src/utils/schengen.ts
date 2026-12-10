@@ -17,6 +17,7 @@ import { format } from "date-fns";
 import type {
   CalculationResult,
   Plan,
+  StayPlan,
   TripInput,
   TripResult,
   ValidationErrors,
@@ -113,13 +114,36 @@ const toValidDay = (iso: string): number | null => {
   return day !== null && day >= MIN_DAY ? day : null;
 };
 
-export const validateTrips = (trips: TripInput[]): ValidationErrors => {
+type Span = { entry: number; exit: number };
+
+/** Whether two stays share more than a single changeover day. */
+const overlaps = (a: Span, b: Span): boolean => {
+  const [first, second] =
+    (a.entry - b.entry || a.exit - b.exit) <= 0 ? [a, b] : [b, a];
+  return second.entry < first.exit;
+};
+
+/**
+ * Checks every filled-in stay. When two stays overlap, only one is in error:
+ * the stay that was there first keeps its place. Stays for which `isSettled`
+ * is true (e.g. calculated before and not edited since) count as there
+ * first; otherwise the stay higher in the list does.
+ */
+export const validateTrips = (
+  trips: TripInput[],
+  isSettled: (trip: TripInput) => boolean = () => false,
+): ValidationErrors => {
   const errors: ValidationErrors = {};
   const setErrors = (id: string, field: "entry" | "exit", msg: string) => {
     errors[id] = { ...errors[id], [field]: errors[id]?.[field] ?? msg };
   };
 
-  const parsed: { id: string; entry: number; exit: number }[] = [];
+  const parsed: {
+    id: string;
+    entry: number;
+    exit: number;
+    settled: boolean;
+  }[] = [];
 
   for (const t of trips) {
     if (isBlank(t)) continue;
@@ -134,25 +158,33 @@ export const validateTrips = (trips: TripInput[]): ValidationErrors => {
       setErrors(t.id, "exit", "Exit can't be before entry");
       continue;
     }
-    parsed.push({ id: t.id, entry, exit });
+    parsed.push({ id: t.id, entry, exit, settled: isSettled(t) });
   }
 
-  // Overlap check. Sharing exactly one day (exit == next entry) is allowed:
-  // that day is only counted once.
-  // Tie-break on exit so stays with the same entry date get the same answer
-  // whatever order they were entered in.
-  const sorted = [...parsed].sort(
-    (a, b) => a.entry - b.entry || a.exit - b.exit,
-  );
-  for (let i = 0; i < sorted.length; i++) {
-    for (let j = i + 1; j < sorted.length; j++) {
-      const a = sorted[i];
-      const b = sorted[j];
-      if (b.entry > a.exit) break;
-      if (b.entry === a.exit) continue;
-      setErrors(a.id, "exit", "Overlaps another stay");
-      setErrors(b.id, "entry", "Overlaps another stay");
+  // Overlap check: settled stays first, then the rest, each in list order. A
+  // stay that overlaps one checked before it is the one in error, so a stay
+  // added or edited later can't knock out one already there.
+  // Sharing exactly one day (exit == next entry) is allowed: that day is only
+  // counted once.
+  const kept: typeof parsed = [];
+  const order = [
+    ...parsed.filter((p) => p.settled),
+    ...parsed.filter((p) => !p.settled),
+  ];
+  for (const stay of order) {
+    const clash = kept.find((k) => overlaps(k, stay));
+    if (!clash) {
+      kept.push(stay);
+      continue;
     }
+    // Flag the date that falls inside the other stay; for a stay that
+    // covers the other one completely, that's its exit.
+    const startsInside = stay.entry >= clash.entry && stay.entry <= clash.exit;
+    setErrors(
+      stay.id,
+      startsInside ? "entry" : "exit",
+      "Overlaps another stay",
+    );
   }
 
   return errors;
@@ -251,4 +283,83 @@ const buildPlan = (allDays: ReadonlySet<number>, start: number): Plan => {
     nextLastDay: fromDayNumber(nextEntry + allowance.days - 1),
     nextMaxDays: allowance.days,
   };
+};
+
+/* ------------------------------- planning -------------------------------- */
+
+/**
+ * How many days a new stay starting on `entry` could last, given every stay
+ * already entered, before and after it. It stops at the first day that
+ * would put the new stay over 90 days, push a later stay over the limit (one
+ * that is already over can't get worse), or run into a later stay.
+ */
+const stayLengthFrom = (
+  allDays: ReadonlySet<number>,
+  entry: number,
+): { days: number; beforeNextStay: boolean } => {
+  // Each added day raises the count of the 180 days that follow it, so only
+  // days from `entry` to the last added day + 179 can change.
+  const span = MAX_DAYS + WINDOW_DAYS;
+  const count = Array.from({ length: span }, (_, i) =>
+    countInWindow(allDays, entry + i),
+  );
+  const limit = count.map((c) => Math.max(MAX_DAYS, c));
+
+  let days = 0;
+  for (let added = entry; added < entry + MAX_DAYS; added++) {
+    if (allDays.has(added)) return { days, beforeNextStay: true };
+
+    let fits = count[added - entry] + 1 <= MAX_DAYS;
+    for (let d = added + 1; fits && d < added + WINDOW_DAYS; d++) {
+      if (allDays.has(d) && count[d - entry] + 1 > limit[d - entry]) {
+        fits = false;
+      }
+    }
+    if (!fits) break;
+
+    for (let d = added; d < added + WINDOW_DAYS; d++) count[d - entry]++;
+    days++;
+  }
+  return { days, beforeNextStay: false };
+};
+
+/** Plan a new stay entering on `entryIso`. Null for an invalid date. */
+export const planStay = (
+  trips: TripInput[],
+  entryIso: string,
+): StayPlan | null => {
+  const entry = toDayNumber(entryIso);
+  if (entry === null) return null;
+
+  const allDays = new Set<number>();
+  for (const t of trips) {
+    const from = toDayNumber(t.entry);
+    const to = toDayNumber(t.exit);
+    if (from === null || to === null) continue;
+    for (let d = from; d <= to; d++) allDays.add(d);
+  }
+
+  if (allDays.has(entry)) return { kind: "inStay" };
+
+  const stay = stayLengthFrom(allDays, entry);
+  if (stay.days > 0) {
+    return {
+      kind: "ok",
+      days: stay.days,
+      lastDay: fromDayNumber(entry + stay.days - 1),
+      beforeNextStay: stay.beforeNextStay,
+    };
+  }
+
+  // Nothing free that day: look for the first day a stay could start. Days
+  // drop out of the window over time, so within the span of the stays
+  // entered plus 180 days one is always found.
+  let lastDay = entry;
+  for (const d of allDays) if (d > lastDay) lastDay = d;
+  for (let d = entry + 1; d <= lastDay + WINDOW_DAYS; d++) {
+    if (!allDays.has(d) && stayLengthFrom(allDays, d).days > 0) {
+      return { kind: "none", earliestEntry: fromDayNumber(d) };
+    }
+  }
+  return { kind: "none", earliestEntry: null };
 };

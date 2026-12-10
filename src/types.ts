@@ -50,3 +50,12 @@ export type ValidationErrors = Record<
   string,
   { entry?: string; exit?: string }
 >;
+
+/** How long a new stay could last if you entered on a chosen date. */
+export type StayPlan =
+  /** You could stay `days` days, until `lastDay`. `beforeNextStay` is true when the stay is cut short by the next stay you entered. */
+  | { kind: "ok"; days: number; lastDay: string; beforeNextStay: boolean }
+  /** The date is already part of a stay you entered. */
+  | { kind: "inStay" }
+  /** No days are free on that date. `earliestEntry` is the first date a stay could start, if one was found. */
+  | { kind: "none"; earliestEntry: string | null };

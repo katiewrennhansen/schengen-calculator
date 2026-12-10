@@ -1,23 +1,23 @@
-import { Card, CardBody, DatePicker, Progress } from "@heroui/react";
-import type {
-  CalendarDate,
-  CalendarDateTime,
-  ZonedDateTime,
-} from "@internationalized/date";
+import { Card, CardBody, Progress } from "@heroui/react";
 import clsx from "clsx";
-import { useState } from "react";
 
+import { IsoDatePicker } from "@/components/IsoDatePicker/IsoDatePicker.tsx";
 import type { Plan } from "@/types.ts";
-import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
-import { MAX_DAYS, MIN_YEAR } from "@/utils/schengen.ts";
+import { MAX_DAYS } from "@/utils/schengen.ts";
 
 type SummaryProps = {
   plan: Plan;
+  /** Stays left out of the numbers because they have errors. */
+  excludedCount?: number;
   onWindowStartChange: (iso: string) => void;
 };
 
-export function Summary({ plan, onWindowStartChange }: SummaryProps) {
+export function Summary({
+  plan,
+  excludedCount = 0,
+  onWindowStartChange,
+}: SummaryProps) {
   const color =
     plan.daysRemaining === 0
       ? "danger"
@@ -32,29 +32,6 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
     success: "text-success",
   }[color];
 
-  // The picker shows what's being typed (a half-typed year like 202 included),
-  // and only a full date moves the window. When the window start changes
-  // from outside, e.g. trips recalculated with a new first entry, follow it.
-  const [draft, setDraft] = useState<
-    CalendarDate | CalendarDateTime | ZonedDateTime | null
-  >(() => parseIsoDate(plan.windowStart));
-  const [shownStart, setShownStart] = useState(plan.windowStart);
-  if (plan.windowStart !== shownStart) {
-    setShownStart(plan.windowStart);
-    if (!draft || toIsoDate(draft) !== plan.windowStart) {
-      setDraft(parseIsoDate(plan.windowStart));
-    }
-  }
-
-  const handleWindowStartChange = (
-    date: CalendarDate | CalendarDateTime | ZonedDateTime | null,
-  ) => {
-    setDraft(date);
-    if (date && date.year >= MIN_YEAR) {
-      onWindowStartChange(toIsoDate(date));
-    }
-  };
-
   return (
     <Card shadow="sm" className="bg-default-100">
       <CardBody className="gap-5 p-5">
@@ -65,16 +42,27 @@ export function Summary({ plan, onWindowStartChange }: SummaryProps) {
               Window: {formatDate(plan.windowStart)} to{" "}
               {formatDate(plan.windowEnd)}
             </p>
+            {excludedCount > 0 && (
+              <p className="mt-1 text-small font-medium text-warning">
+                Not counting {plural(excludedCount, "stay")} with errors. Fix{" "}
+                {excludedCount === 1 ? "it" : "them"} and calculate again to
+                include {excludedCount === 1 ? "it" : "them"}.
+              </p>
+            )}
           </div>
-          <DatePicker
+          <IsoDatePicker
             variant="bordered"
             label="Window starts on"
             description="Defaults to your first entry date"
             // HeroUI's default description grey is too light on this card.
             classNames={{ description: "text-default-600" }}
             className="sm:max-w-[200px]"
-            value={draft}
-            onChange={handleWindowStartChange}
+            value={plan.windowStart}
+            // "" while the date is cleared or half typed: keep the window.
+            onChange={(iso) => {
+              if (iso) onWindowStartChange(iso);
+            }}
+            labelPlacement="outside"
           />
         </div>
 

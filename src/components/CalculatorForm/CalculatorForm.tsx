@@ -14,7 +14,7 @@ import type {
 } from "@/types.ts";
 import { plural } from "@/utils/format.ts";
 import { isBlank, validateTrips } from "@/utils/schengen.ts";
-import { createTrip, previousDates } from "@/utils/trips.ts";
+import { createTrip, previousDates, sortStays } from "@/utils/trips.ts";
 
 /** Column layout shared by the header row and every stay row. */
 const ROW_GRID =
@@ -31,7 +31,11 @@ const COLUMN_HEADERS = [
 type CalculatorFormProps = {
   trips: TripInput[];
   result: CalculationResult | null;
-  onCalculate: (nextTrips: TripInput[]) => void;
+  /**
+   * The filled-in stays in their new order, and the ids of those with
+   * errors, which are left out of the results.
+   */
+  onCalculate: (nextTrips: TripInput[], excludedIds: string[]) => void;
   onReset: () => void;
 };
 
@@ -98,7 +102,12 @@ export function CalculatorForm({
   };
 
   const handleCalculate = form.handleSubmit(() => {
-    const errors = validateTrips(formTrips);
+    // A row calculated last time and not edited since counts as there first,
+    // so an overlap is blamed on the row that was added or changed.
+    const errors = validateTrips(formTrips, (t) => {
+      const r = resultById.get(t.id);
+      return r !== undefined && r.entry === t.entry && r.exit === t.exit;
+    });
     setChecked({
       errors,
       dates: new Map(formTrips.map((t) => [t.id, `${t.entry}|${t.exit}`])),
@@ -121,7 +130,10 @@ export function CalculatorForm({
       return;
     }
 
-    onCalculate([...filled].sort((a, b) => a.entry.localeCompare(b.entry)));
+    onCalculate(
+      sortStays(filled, (t) => Boolean(errors[t.id])),
+      filled.filter((t) => errors[t.id]).map((t) => t.id),
+    );
   });
 
   return (
