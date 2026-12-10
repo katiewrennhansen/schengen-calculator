@@ -1,16 +1,15 @@
 import "./index.css";
 
-import { HeroUIProvider } from "@heroui/react";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 
-import App from "./App.tsx";
+import { Root } from "@/Root.tsx";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    {/* Honour the OS "reduce motion" setting in every animation. */}
-    <HeroUIProvider reducedMotion="user">
-      <App />
-    </HeroUIProvider>
-  </StrictMode>,
-);
+const container = document.getElementById("root")!;
+
+// The built page arrives prerendered (see scripts/prerender.mjs): attach to
+// that HTML. The dev server sends an empty page, so render from scratch.
+if (container.hasChildNodes()) {
+  hydrateRoot(container, <Root />);
+} else {
+  createRoot(container).render(<Root />);
+}

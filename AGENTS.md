@@ -33,6 +33,17 @@ Conventions for this codebase. Follow them when adding or changing code.
 - Build conditional class names with `clsx`. Write full Tailwind class names,
   never `text-${color}`, so Tailwind can find them.
 
+## Prerendering and SEO
+
+- `npm run build` prerenders the page into `dist/index.html`
+  (`src/entry-server.tsx` and `scripts/prerender.mjs`), and the browser
+  hydrates it. Anything that depends on today's date, the visitor's locale or
+  `window` must render inside `<ClientOnly>`, or hydration won't match.
+  `src/test/prerender.test.tsx` fails if it doesn't.
+- The title, description, site URL and structured data are in `src/seo.ts`.
+  FAQ text is in `src/content/faqs.ts`, shared by the page and the
+  structured data.
+
 ## Before you finish
 
 Run these and make sure they pass:
