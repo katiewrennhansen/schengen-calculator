@@ -7,12 +7,8 @@ import { Faq } from "@/components/Faq/Faq.tsx";
 import { Summary } from "@/components/Summary/Summary.tsx";
 import type { TripInput } from "@/types.ts";
 import { formatDate, plural } from "@/utils/format.ts";
-import {
-  calculate,
-  createTrip,
-  MAX_DAYS,
-  validateTrips,
-} from "@/utils/schengen.ts";
+import { calculateDays, MAX_DAYS, validateTrips } from "@/utils/schengen.ts";
+import { createTrip } from "@/utils/trips.ts";
 
 export function Calculator() {
   const [submittedTrips, setSubmittedTrips] = useState<TripInput[]>([
@@ -27,7 +23,7 @@ export function Calculator() {
     if (!calculated) return null;
     const hasErrors = Object.keys(validateTrips(submittedTrips)).length > 0;
     if (hasErrors) return null;
-    return calculate(submittedTrips, windowStart);
+    return calculateDays(submittedTrips, windowStart);
   }, [calculated, submittedTrips, windowStart]);
 
   const calculateTrips = (nextTrips: TripInput[]) => {

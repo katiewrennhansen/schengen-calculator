@@ -1,10 +1,9 @@
 import { describe, expect, it, test } from "vitest";
 
 import {
-  calculate,
+  calculateDays,
   fromDayNumber,
   planStay,
-  previousDates,
   toDayNumber,
   validateTrips,
 } from "./schengen.ts";
@@ -18,7 +17,7 @@ test("date round trip and invalid dates", () => {
 });
 
 test("a stay of exactly 90 days is allowed, and counts both entry and exit day", () => {
-  const r = calculate([t("a", "2025-01-01", "2025-03-31")]);
+  const r = calculateDays([t("a", "2025-01-01", "2025-03-31")]);
   expect(r.trips[0].daysOfStay).toBe(90);
   expect(r.trips[0].daysInLast180).toBe(90);
   expect(r.trips[0].lastDayToStay).toBe("2025-03-31");
@@ -27,7 +26,7 @@ test("a stay of exactly 90 days is allowed, and counts both entry and exit day",
 });
 
 test("91 days is an overstay of 1 day, starting on day 91", () => {
-  const r = calculate([t("a", "2025-01-01", "2025-04-01")], "2025-04-02");
+  const r = calculateDays([t("a", "2025-01-01", "2025-04-01")], "2025-04-02");
   expect(r.trips[0].overstay).toBe(true);
   expect(r.trips[0].excessDays).toBe(1);
   expect(r.trips[0].firstOverstayDate).toBe("2025-04-01");
@@ -35,7 +34,7 @@ test("91 days is an overstay of 1 day, starting on day 91", () => {
 
 test("rolling window: old days drop out and extend a later stay", () => {
   // 1 day on 2024-01-01 falls out of the window on 2024-06-29 (day 181).
-  const r = calculate(
+  const r = calculateDays(
     [t("a", "2024-01-01", "2024-01-01"), t("b", "2024-06-28", "2024-06-28")],
     "2024-07-01",
   );
@@ -45,7 +44,7 @@ test("rolling window: old days drop out and extend a later stay", () => {
 });
 
 test("full allowance used: next entry is when the first day rolls out", () => {
-  const r = calculate([t("a", "2025-01-01", "2025-03-31")]);
+  const r = calculateDays([t("a", "2025-01-01", "2025-03-31")]);
   // Window of Jun 29 (day 180) still contains Jan 1; Jun 30 does not.
   expect(r.plan.nextEntry).toBe("2025-06-30");
   expect(r.plan.daysUsed).toBe(90);
@@ -53,7 +52,7 @@ test("full allowance used: next entry is when the first day rolls out", () => {
 });
 
 test("same-day re-entry counts the shared day once", () => {
-  const r = calculate([
+  const r = calculateDays([
     t("a", "2025-01-01", "2025-01-10"),
     t("b", "2025-01-10", "2025-01-20"),
   ]);
@@ -75,7 +74,7 @@ test("validation: bad order, overlap, missing dates; blank rows ignored", () => 
 });
 
 test("results are returned in chronological order", () => {
-  const r = calculate(
+  const r = calculateDays(
     [
       t("late", "2025-05-01", "2025-05-05"),
       t("early", "2025-01-01", "2025-01-05"),
@@ -97,7 +96,7 @@ const twoTrips = [
 ];
 
 test("the summary window starts on the first entry and runs 180 days forward", () => {
-  const r = calculate(twoTrips);
+  const r = calculateDays(twoTrips);
   expect(r.plan.windowStart).toBe("2026-01-21");
   expect(r.plan.windowEnd).toBe("2026-07-19");
   expect(r.plan.daysUsed).toBe(20);
@@ -105,7 +104,7 @@ test("the summary window starts on the first entry and runs 180 days forward", (
 });
 
 test("a chosen start date becomes the first day of the window", () => {
-  const r = calculate(twoTrips, "2026-03-01");
+  const r = calculateDays(twoTrips, "2026-03-01");
   expect(r.plan.windowStart).toBe("2026-03-01");
   expect(r.plan.windowEnd).toBe("2026-08-27");
   expect(r.plan.daysUsed).toBe(10);
@@ -113,7 +112,10 @@ test("a chosen start date becomes the first day of the window", () => {
 });
 
 test("the next stay starts after planned future stays, not before them", () => {
-  const r = calculate([t("future", "2025-05-01", "2025-05-10")], "2025-01-01");
+  const r = calculateDays(
+    [t("future", "2025-05-01", "2025-05-10")],
+    "2025-01-01",
+  );
   expect(r.plan.nextEntry).toBe("2025-05-11");
   expect(r.plan.nextMaxDays).toBe(80);
 });
@@ -123,15 +125,12 @@ test("validation flags a half-typed year", () => {
   expect(Boolean(e.a?.entry)).toBe(true);
 });
 
-test("previousDates gives each row the last date set on the rows above it", () => {
-  expect(
-    previousDates([
-      t("a", "2026-03-02", "2026-03-09"),
-      t("b", "", ""),
-      t("c", "2026-05-01", ""),
-      t("d", "", ""),
-    ]),
-  ).toEqual(["", "2026-03-09", "2026-03-09", "2026-05-01"]);
+test("a row with two invalid dates gets an error on both", () => {
+  const e = validateTrips([t("a", "0202-12-03", "2026-02-31")]);
+  expect(e.a).toEqual({
+    entry: "Enter a valid entry date",
+    exit: "Enter a valid exit date",
+  });
 });
 
 describe("planStay", () => {
