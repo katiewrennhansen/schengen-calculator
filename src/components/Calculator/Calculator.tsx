@@ -4,11 +4,15 @@ import { useMemo, useState } from "react";
 import { CalculatorForm } from "@/components/CalculatorForm/CalculatorForm.tsx";
 import { ClearModal } from "@/components/ClearModal/ClearModal.tsx";
 import { Faq } from "@/components/Faq/Faq.tsx";
+import { PlanStay } from "@/components/PlanStay/PlanStay.tsx";
 import { Summary } from "@/components/Summary/Summary.tsx";
 import type { TripInput } from "@/types.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { calculateDays, MAX_DAYS, validateTrips } from "@/utils/schengen.ts";
 import { createTrip } from "@/utils/trips.ts";
+
+/** Stable empty list, so PlanStay doesn't recompute on every render. */
+const NO_TRIPS: TripInput[] = [];
 
 export function Calculator() {
   const [submittedTrips, setSubmittedTrips] = useState<TripInput[]>([
@@ -25,6 +29,14 @@ export function Calculator() {
     if (hasErrors) return null;
     return calculateDays(submittedTrips, windowStart);
   }, [calculated, submittedTrips, windowStart]);
+
+  // Until there are valid results, the summary and planner show no stays:
+  // the full 90 days are available.
+  const plannedTrips = result ? submittedTrips : NO_TRIPS;
+  const plan = useMemo(
+    () => result?.plan ?? calculateDays(NO_TRIPS, windowStart).plan,
+    [result, windowStart],
+  );
 
   const calculateTrips = (nextTrips: TripInput[]) => {
     setSubmittedTrips(nextTrips);
@@ -69,13 +81,8 @@ export function Calculator() {
           : ""}
       </p>
 
-      {result?.plan && (
-        <Summary
-          plan={result.plan}
-          trips={submittedTrips}
-          onWindowStartChange={setWindowStart}
-        />
-      )}
+      <Summary plan={plan} onWindowStartChange={setWindowStart} />
+      <PlanStay trips={plannedTrips} nextEntry={plan.nextEntry} />
 
       <Faq />
     </div>

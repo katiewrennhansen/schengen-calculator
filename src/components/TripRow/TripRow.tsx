@@ -1,11 +1,10 @@
 import { TrashIcon } from "@heroicons/react/24/outline";
-import { Button, Chip, DatePicker } from "@heroui/react";
-import { useMemo } from "react";
+import { Button, Chip } from "@heroui/react";
 import { type Control, Controller } from "react-hook-form";
 
 import { Cell } from "@/components/Cell/Cell.tsx";
+import { IsoDatePicker } from "@/components/IsoDatePicker/IsoDatePicker.tsx";
 import type { TripInput, TripResult, ValidationErrors } from "@/types.ts";
-import { parseIsoDate, toIsoDate } from "@/utils/dates.ts";
 import { formatDate, plural } from "@/utils/format.ts";
 import { MAX_DAYS } from "@/utils/schengen.ts";
 
@@ -46,13 +45,6 @@ export function TripRow({
   control,
   onRemove,
 }: TripRowProps) {
-  const entryValue = useMemo(() => parseIsoDate(trip.entry), [trip.entry]);
-  const exitValue = useMemo(() => parseIsoDate(trip.exit), [trip.exit]);
-  // The month an empty picker's calendar opens on (no date is filled in).
-  const previousValue = useMemo(
-    () => parseIsoDate(previousDate) ?? undefined,
-    [previousDate],
-  );
   const chipColor = result?.overstay
     ? "danger"
     : result && result.daysInLast180 >= NEAR_LIMIT_DAYS
@@ -74,15 +66,16 @@ export function TripRow({
           name={`trips.${index}.entry`}
           control={control}
           render={({ field }) => (
-            <DatePicker
+            // allowIncomplete: a half-typed year reaches the form, so
+            // Calculate flags it instead of treating the row as blank.
+            <IsoDatePicker
+              allowIncomplete
               variant="bordered"
               aria-label={`Date of entry, stay ${index + 1}`}
               autoFocus={autoFocus}
-              value={entryValue}
-              placeholderValue={previousValue}
-              onChange={(date) => {
-                field.onChange(date ? toIsoDate(date) : "");
-              }}
+              value={field.value}
+              placeholderValue={previousDate}
+              onChange={field.onChange}
               isInvalid={!!error?.entry}
               errorMessage={error?.entry}
             />
@@ -100,15 +93,14 @@ export function TripRow({
           name={`trips.${index}.exit`}
           control={control}
           render={({ field }) => (
-            <DatePicker
+            <IsoDatePicker
+              allowIncomplete
               variant="bordered"
               aria-label={`Date of exit, stay ${index + 1}`}
-              minValue={entryValue ?? undefined}
-              value={exitValue}
-              placeholderValue={entryValue ?? previousValue}
-              onChange={(date) => {
-                field.onChange(date ? toIsoDate(date) : "");
-              }}
+              minValue={trip.entry}
+              value={field.value}
+              placeholderValue={trip.entry || previousDate}
+              onChange={field.onChange}
               isInvalid={!!error?.exit}
               errorMessage={error?.exit}
             />
