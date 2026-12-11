@@ -36,9 +36,11 @@ describe("keyboard and screen reader support", () => {
     );
   });
 
-  it("'Calculate now' moves focus to the calculator heading", () => {
+  it("'Calculate now' moves focus to the calculator heading", async () => {
     Element.prototype.scrollIntoView = vi.fn();
     render(<App />);
+    // Wait for the calculator, which loads after the rest of the page.
+    await screen.findByRole("button", { name: /add stay/i });
     fireEvent.click(screen.getByRole("button", { name: /calculate now/i }));
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: /calculate stays/i }),

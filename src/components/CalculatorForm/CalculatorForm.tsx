@@ -5,6 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import {
+  COLUMN_HEADERS,
+  ROW_GRID,
+} from "@/components/CalculatorForm/layout.ts";
 import { OverstayAlert } from "@/components/OverstayAlert/OverstayAlert.tsx";
 import { TripRow } from "@/components/TripRow/TripRow.tsx";
 import type {
@@ -15,18 +19,6 @@ import type {
 import { plural } from "@/utils/format.ts";
 import { isBlank, validateTrips } from "@/utils/schengen.ts";
 import { createTrip, previousDates, sortStays } from "@/utils/trips.ts";
-
-/** Column layout shared by the header row and every stay row. */
-const ROW_GRID =
-  "lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.4fr)_2.5rem]";
-
-const COLUMN_HEADERS = [
-  "Date of entry",
-  "Date of exit",
-  "Days of stay",
-  "Days in last 180 days",
-  "Last day to stay",
-];
 
 type CalculatorFormProps = {
   trips: TripInput[];

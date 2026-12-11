@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -59,7 +60,10 @@ describe("prerendered page", () => {
 
     expect(recoverable).toEqual([]);
     expect(consoleErrors).not.toHaveBeenCalled();
+    // The calculator loads as a separate file, just after hydration.
+    await waitFor(() => {
+      expect(container.textContent).toContain("Add stay");
+    });
     expect(container.textContent).not.toContain("Loading the calculator");
-    expect(container.textContent).toContain("Add stay");
   });
 });
